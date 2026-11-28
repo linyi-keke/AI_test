@@ -434,6 +434,20 @@ async def do_action(page, action, handles, value_handles=None):
                     return False, f"点击 [{index}] 失败（强制点击也失败）：{force_exc}"
             return False, f"点击 [{index}] 失败：{exc}"
 
+    if kind == "click_text":
+        text = str(action.get("text") or "").strip()
+        if not text:
+            return False, "click_text 需要提供 text"
+
+        try:
+            locator = page.get_by_text(text, exact=True)
+            if await locator.count() == 0:
+                return False, f"页面上没有找到文字「{text}」"
+            await locator.first.click(timeout=5000)
+            return True, f"点击文字「{text}」"
+        except Exception as exc:
+            return False, f"点击文字「{text}」失败：{exc}"
+
     if kind == "click_when":
         target = _to_int(action.get("target"))
         watch = _to_int(action.get("watch"))

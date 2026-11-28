@@ -12,6 +12,7 @@
   不再空跑 8 轮或 120 秒；不尝试自动破解验证码。
 - 移除人工接管、暂停继续、自动成功检测和会话复用：遇到验证码统一早停阻断，
   不再要求人工在流程中操作。
+- 新增 `click_text`：页面上可见、但没有进入元素列表的 `div`/`span` 按钮，按完整文字点击。
 - 新增 `scroll_to`：只把元素滚到可视区域，不触发点击，避免「找元素」变成「提前点元素」。
 - 动作阶段现在同时拿到「步骤描述」和「预期结果」，页面达到预期就停，不会反复操作。
 - 模型返回多个 JSON 对象或尾随说明时，只解析第一个完整对象，不再报 `Extra data`。
@@ -25,6 +26,7 @@
 | 能力 | 说明 |
 | --- | --- |
 | 点击 | 包括忽略 DOM 事件的按钮 |
+| 按文字点击 | 文字可见但未进入元素列表的 `div`/`span` 按钮可直接按文字点击 |
 | 输入 | 用 `fill` 一次填完，不会漏字 |
 | 下拉选择 | 单选、按 value 选、容忍不间断空格；多选暂未合并为一次动作 |
 | 鼠标悬停 | 元素被替换也能触发 |
@@ -138,6 +140,8 @@ $env:BROWSER_EXECUTABLE = "C:\Program Files\Google\Chrome\Application\chrome.exe
 9. 拖动滑块或拖放时，把方向和距离写清楚，例如「按住滑块向右拖动 180 像素后松开」。
    `drag` 会模拟人工节奏：按下后停顿、分段移动、每段随机间隔、松开前停顿；
    `duration_ms` 默认 900，范围 250~5000 毫秒。
+10. 如果入口文字在页面上能看到、但不在元素列表里，系统会用 `click_text` 按文字点击。
+   这类入口常见于 `div`/`span` 自定义按钮，比如「登录注册」。
 
 ## 工作流程
 
@@ -162,6 +166,7 @@ $env:BROWSER_EXECUTABLE = "C:\Program Files\Google\Chrome\Application\chrome.exe
 | 动作 | 用途 | 关键字段 |
 | --- | --- | --- |
 | `click` | 点击元素 | `target` |
+| `click_text` | 按可见文字点击非标准按钮 | `text` |
 | `drag` | 按住元素拖动，模拟人工节奏 | `target`、`offset_x`、`offset_y`、`duration_ms` |
 | `scroll_to` | 只滚动到元素，不点击 | `target` |
 | `click_when` | 等数值达到条件后立即点击 | `target`、`watch`、`operator`、`value`、`timeout_ms` |
