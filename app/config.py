@@ -153,6 +153,19 @@ ENABLE_CAPTCHA_CHECK = True
 HUMAN_TAKEOVER = os.getenv("HUMAN_TAKEOVER", "false").lower() == "true"
 # 人工处理验证码的最长等待时间，单位秒
 CAPTCHA_WAIT_SECONDS = int(os.getenv("CAPTCHA_WAIT_SECONDS", "300"))
+# 人工完成后是否自动检测成功并继续；检测不到时仍可用前端按钮
+HUMAN_AUTO_RESUME = os.getenv("HUMAN_AUTO_RESUME", "true").lower() == "true"
+# 自动检测「验证成功」的页面文字
+HUMAN_SUCCESS_KEYWORDS = [
+    "验证成功",
+    "验证通过",
+    "校验通过",
+    "滑动验证成功",
+    "verification successful",
+    "verified successfully",
+]
+# 人工等待期间轮询页面的间隔，单位秒
+HUMAN_POLL_INTERVAL_SECONDS = 2
 # 人工完成验证后保存的浏览器会话，用来复用 cookies / localStorage
 STORAGE_STATE_PATH = BASE_DIR / ".session" / "storage_state.json"
 

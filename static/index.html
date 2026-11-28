@@ -199,8 +199,8 @@ async function poll(runId) {
     if (state.status === 'running') {
       if (state.waiting_human) {
         progress.innerHTML =
-          '<span class="running">等待人工完成验证码：' +
-          escapeHtml(state.waiting_reason) + '</span>' +
+          '<span class="running">请在自动打开的浏览器中完成验证码。' +
+          '系统会自动检测「验证成功」并继续；如果没自动继续，再点下面的按钮。</span>' +
           '<div><button class="btn-resume" id="resumeButton" onclick="resumeRun(\'' +
           runId + '\')">完成验证，继续</button></div>';
       } else {

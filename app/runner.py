@@ -65,12 +65,34 @@ async def _execute(state, run_dir, run_id, url, steps):
             config.VIEWPORT_HEIGHT,
         )
 
+        async def captcha_solved():
+            """人工操作后页面是否已经出现验证成功状态。"""
+            try:
+                text = await page.evaluate(
+                    "() => (document.body && document.body.innerText || '').slice(0, 5000)"
+                )
+            except Exception:
+                return False
+            lowered = text.lower()
+            return any(
+                word in text or word.lower() in lowered
+                for word in config.HUMAN_SUCCESS_KEYWORDS
+            )
+
         async def handle_human_wait(reason):
-            """暂停当前任务，等前端点击「完成验证，继续」。"""
+            """暂停当前任务，等人工完成验证码。
+
+            优先自动检测成功文案；检测不到时，等前端点「完成验证，继续」。
+            """
             state["waiting_human"] = True
             state["waiting_reason"] = reason
             try:
-                resumed = await human.wait(run_id, config.CAPTCHA_WAIT_SECONDS)
+                resumed = await human.wait(
+                    run_id,
+                    config.CAPTCHA_WAIT_SECONDS,
+                    check_done=captcha_solved if config.HUMAN_AUTO_RESUME else None,
+                    interval=config.HUMAN_POLL_INTERVAL_SECONDS,
+                )
             finally:
                 state["waiting_human"] = False
                 state["waiting_reason"] = ""

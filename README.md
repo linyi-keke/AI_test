@@ -10,8 +10,9 @@
 - 新增 `drag`：按住元素、分段移动、松开，移动间隔随机化，模拟人工拖拽节奏。
 - 新增验证码/人机验证检测：命中滑动拼图、安全验证等强特征词时直接标记为环境阻断，
   不再空跑 8 轮或 120 秒；不尝试自动破解验证码。
-- 新增人工接管：`HUMAN_TAKEOVER=true` 时有头启动，遇到验证码暂停并在页面显示
-  「完成验证，继续」按钮，处理完保存 `storage_state` 供后续复用。
+- 新增人工接管：`HUMAN_TAKEOVER=true` 时有头启动，遇到验证码暂停，
+  自动检测「验证成功」后继续，检测不到时用页面按钮手动继续；
+  处理完保存 `storage_state` 供后续复用。
 - 新增 `scroll_to`：只把元素滚到可视区域，不触发点击，避免「找元素」变成「提前点元素」。
 - 动作阶段现在同时拿到「步骤描述」和「预期结果」，页面达到预期就停，不会反复操作。
 - 模型返回多个 JSON 对象或尾随说明时，只解析第一个完整对象，不再报 `Extra data`。
@@ -123,12 +124,19 @@ $env:BROWSER_EXECUTABLE = "C:\Program Files\Google\Chrome\Application\chrome.exe
 
 ```powershell
 $env:HUMAN_TAKEOVER = "true"
+$env:HUMAN_AUTO_RESUME = "true"     # 默认 true，检测到成功文案自动继续
 $env:CAPTCHA_WAIT_SECONDS = "300"   # 可选，默认 300 秒
 .\.venv\Scripts\python.exe run.py
 ```
 
-开启后浏览器以有头模式启动。命中验证码时任务暂停，页面显示
-「完成验证，继续」按钮；人工在浏览器里完成验证后点一下，任务继续。
+开启后浏览器以有头模式启动。命中验证码时任务暂停，控制页显示等待提示；
+人工在浏览器里完成验证后：
+
+- 系统每 2 秒检查一次页面，出现「验证成功 / 验证通过」等文案就自动继续；
+- 如果页面没有成功文案，回到控制页点「完成验证，继续」；
+- 模型继续时会重新读取当前页面，再决定下一步动作。
+
+自动检测的关键词在 `app/config.py` 的 `HUMAN_SUCCESS_KEYWORDS` 里。
 
 验证完成后会把 cookies / localStorage 保存到
 `.session/storage_state.json`，下次启动自动复用，减少重复验证。
