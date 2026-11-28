@@ -11,8 +11,9 @@ from pathlib import Path
 # 接口地址，要写到 /chat/completions 这一层，例如 https://xxx/compatible-mode/v1/chat/completions
 LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.deepseek.com/chat/completions")
 # 鉴权用的 key，会放在请求头 Authorization: Bearer 后面。
-# 不要写死在代码里；启动前用环境变量 LLM_API_KEY 传入
-LLM_API_KEY = os.getenv("LLM_API_KEY", "")
+# 优先读 LLM_API_KEY，同时兼容 DEEPSEEK_API_KEY。
+# 不要写死在代码里；启动前用环境变量传入
+LLM_API_KEY = os.getenv("LLM_API_KEY") or os.getenv("DEEPSEEK_API_KEY", "")
 # 模型名称，要和网关上注册的名字一致
 LLM_MODEL = os.getenv("LLM_MODEL", "deepseek-flash")
 # 网关是否支持图片输入。如果只支持纯文字，改成 False，那样断言就只能看页面文字

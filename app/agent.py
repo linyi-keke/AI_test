@@ -166,6 +166,10 @@ async def run_step(page, step, step_dir):
                 "operator": action.get("operator"),
                 "value": action.get("value"),
                 "timeout_ms": action.get("timeout_ms"),
+                # drag 的位移参数，报告里要能看出拖了多远
+                "offset_x": action.get("offset_x"),
+                "offset_y": action.get("offset_y"),
+                "duration_ms": action.get("duration_ms"),
                 "result": note,
                 "thought": action.get("thought", ""),
                 "reason": action.get("reason", ""),

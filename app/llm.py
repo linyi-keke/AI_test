@@ -53,7 +53,9 @@ ACTION_SYSTEM = """你是一个网页操作助手。你要根据用户给的步�
 11. 如果动作历史里说浏览器弹窗已经被系统自动点确定/取消关闭了，
    不要再按 Enter 或重复点击去关它。弹窗截图看不到是正常的，
    以文字记录为准，等待页面后续变化或直接返回 done
-12. 只输出 JSON，不要输出任何解释文字、不要加 markdown 代码块"""
+12. 需要拖动滑块、拖放元素时用 drag，不要用 click 或方向键去猜。
+    drag 会模拟人工按下、分段移动、松开
+13. 只输出 JSON，不要输出任何解释文字、不要加 markdown 代码块"""
 
 # 断言阶段的角色设定。这段话的目的是压住模型「顺着预期说是」的倾向
 ASSERT_SYSTEM = """你是一个严格的结果校验员。你的任务是判断网页操作有没有达到预期。
@@ -172,6 +174,11 @@ async def decide_action(
          operator 填 >=、<=、==，value 填阈值，timeout_ms 填最长等待毫秒。
          例：进度条到 75% 点 Stop：
          {{"action": "click_when", "target": 5, "watch": 1, "operator": ">=", "value": 75, "timeout_ms": 15000}}
+- drag   按住元素拖动，target 填元素编号，offset_x/offset_y 填像素位移
+         （向右/向下为正），duration_ms 填拖动时长。适合滑块、拖放。
+         会模拟人工：按下后停顿、分段移动、松开前停顿，不是瞬间跳变。
+         例：滑块向右拖 120 像素：
+         {{"action": "drag", "target": 7, "offset_x": 120, "offset_y": 0, "duration_ms": 900}}
 - hover  把鼠标移到元素上，target 填元素编号。
          菜单没展开、提示文字没出现时，先 hover 再点，不要直接点
 - type   在输入框里输入，target 填元素编号，text 填要输入的内容
@@ -185,7 +192,7 @@ async def decide_action(
 注意：下拉框必须用 select 动作，不要用 type，也不要靠点开再按方向键
 
 只输出下面这个格式的 JSON：
-{{"thought": "我的判断过程", "action": "click", "target": 3, "text": "", "key": "", "direction": "", "amount": 0, "ms": 0, "watch": 0, "operator": "", "value": 0, "timeout_ms": 0, "reason": "为什么这么做"}}"""
+{{"thought": "我的判断过程", "action": "click", "target": 3, "text": "", "key": "", "direction": "", "amount": 0, "ms": 0, "watch": 0, "operator": "", "value": 0, "timeout_ms": 0, "offset_x": 0, "offset_y": 0, "duration_ms": 0, "reason": "为什么这么做"}}"""
 
     reply = await _chat(ACTION_SYSTEM, user_text, shot_path)
     return _extract_json(reply)

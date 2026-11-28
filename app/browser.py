@@ -5,6 +5,7 @@
 """
 
 import asyncio
+import random
 import re
 import time
 
@@ -15,7 +16,7 @@ from app import config
 # 我认为「用户能操作」的元素就这几种。范围故意收窄，宁可漏也不要把整页 div 都抓进来
 INTERACTIVE_SELECTOR = (
     'a, button, input, textarea, select, '
-    '[role="button"], [role="link"], [contenteditable="true"]'
+    '[role="button"], [role="link"], [role="slider"], [contenteditable="true"]'
 )
 
 # 需要盯数值的元素：进度条、倒计时、计数器。
@@ -254,12 +255,55 @@ async def read_page(page, max_elements, max_text):
     # 先按选择器把所有候选元素抓出来，再逐个过滤掉看不见的
     candidates = await page.query_selector_all(INTERACTIVE_SELECTOR)
 
+    # 页面上常有几十个导航/页脚链接，如果按 DOM 顺序取前 60 个，
+    # 真正要操作的表单控件会被挤掉。排序规则：
+    #   1. 视口内的优先
+    #   2. 同一区域内，按钮/输入框/下拉框优先于普通链接
+    #   3. 同优先级保持 DOM 顺序
+    # 链接仍然保留在后面，需要点击导航时也能找到。
+    try:
+        order = await page.evaluate(
+            """selector => {
+                const vw = window.innerWidth;
+                const vh = window.innerHeight;
+                const els = Array.from(document.querySelectorAll(selector));
+                const ranked = [];
+                els.forEach((el, index) => {
+                    const rect = el.getBoundingClientRect();
+                    const inView =
+                        rect.width > 0 &&
+                        rect.height > 0 &&
+                        rect.bottom > 0 &&
+                        rect.right > 0 &&
+                        rect.top < vh &&
+                        rect.left < vw;
+                    const tag = el.tagName.toLowerCase();
+                    const isFormControl =
+                        tag === 'button' ||
+                        tag === 'input' ||
+                        tag === 'select' ||
+                        tag === 'textarea' ||
+                        el.getAttribute('role') === 'button' ||
+                        el.isContentEditable;
+                    const priority =
+                        (inView ? 0 : 2) + (isFormControl ? 0 : 1);
+                    ranked.push({index, priority});
+                });
+                ranked.sort((a, b) => a.priority - b.priority || a.index - b.index);
+                return ranked.map(item => item.index);
+            }""",
+            INTERACTIVE_SELECTOR,
+        )
+    except Exception:
+        order = list(range(len(candidates)))
+
     handles = []  # 真正可用的元素句柄，顺序和 elements 一一对应
     elements = []  # 给模型看的元素清单
 
-    for handle in candidates:
+    for candidate_index in order:
         if len(handles) >= max_elements:
             break
+        handle = candidates[candidate_index]
         try:
             if not await handle.is_visible():
                 continue
@@ -379,6 +423,15 @@ async def do_action(page, action, handles, value_handles=None):
             await handles[index - 1].click(timeout=5000)
             return True, f"点击 [{index}]"
         except Exception as exc:
+            # 自定义组件常见：子元素看起来是按钮，但实际点击处理器在父层，
+            # Playwright 的常规点击会一直等「不被遮挡」并超时。
+            # 只在明确是 pointer interception 时强制点一次，并在报告里注明
+            if "intercepts pointer events" in str(exc):
+                try:
+                    await handles[index - 1].click(timeout=3000, force=True)
+                    return True, f"点击 [{index}]（元素被父层遮挡，已强制点击）"
+                except Exception as force_exc:
+                    return False, f"点击 [{index}] 失败（强制点击也失败）：{force_exc}"
             return False, f"点击 [{index}] 失败：{exc}"
 
     if kind == "click_when":
@@ -470,6 +523,28 @@ async def do_action(page, action, handles, value_handles=None):
         except Exception as exc:
             return False, f"在下拉框 [{index}] 选择失败：{exc}"
 
+    if kind == "drag":
+        index = _to_int(action.get("target"))
+        if index < 1 or index > len(handles):
+            return False, f"要拖动的元素编号 {index} 不存在"
+
+        offset_x = _first_number(action.get("offset_x")) or 0.0
+        offset_y = _first_number(action.get("offset_y")) or 0.0
+        if offset_x == 0 and offset_y == 0:
+            return False, "drag 动作需要提供非零的 offset_x 或 offset_y"
+
+        duration_ms = _to_int(action.get("duration_ms")) or 900
+        try:
+            await _human_drag(
+                page, handles[index - 1], offset_x, offset_y, duration_ms
+            )
+            return True, (
+                f"拖动 [{index}] 位移 ({offset_x:g}, {offset_y:g})，"
+                "模拟人工按下、移动、松开"
+            )
+        except Exception as exc:
+            return False, f"拖动 [{index}] 失败：{exc}"
+
     if kind == "scroll_to":
         index = _to_int(action.get("target"))
         if index < 1 or index > len(handles):
@@ -527,6 +602,56 @@ async def do_action(page, action, handles, value_handles=None):
         return True, f"等待 {milliseconds} 毫秒"
 
     return False, f"不认识的动作：{kind}"
+
+
+async def _human_drag(page, handle, offset_x, offset_y, duration_ms):
+    """按住元素拖动一段距离，按人工操作的节奏分步移动。
+
+    不追求机械式的匀速：按下后停顿、前段快后段慢（ease-out）、
+    每步之间随机等待、松手前再停一下。这样滑块/拖放组件收到的
+    是一串带时间间隔的 mousemove，而不是瞬间跳变。
+    """
+    await handle.scroll_into_view_if_needed(timeout=5000)
+    box = await handle.bounding_box()
+    if not box:
+        raise RuntimeError("元素没有可拖动区域")
+
+    start_x = box["x"] + box["width"] / 2
+    start_y = box["y"] + box["height"] / 2
+
+    duration = max(0.25, min(duration_ms / 1000.0, 5.0))
+    distance = max(abs(offset_x), abs(offset_y), 1)
+    steps = max(10, min(50, int(distance / 6) + 8))
+    step_delay = duration / steps
+
+    await page.mouse.move(start_x, start_y)
+    await asyncio.sleep(random.uniform(0.08, 0.16))
+
+    pressed = False
+    try:
+        await page.mouse.down()
+        pressed = True
+        # 按下后短暂停顿，模拟人手稳定一下再移动
+        await asyncio.sleep(random.uniform(0.10, 0.22))
+
+        for step in range(1, steps + 1):
+            t = step / steps
+            eased = 1 - (1 - t) ** 3  # 起手快、接近目标时变慢
+            remaining = 1 - t
+            x = start_x + offset_x * eased + random.uniform(-0.7, 0.7) * remaining
+            y = start_y + offset_y * eased + random.uniform(-1.0, 1.0) * remaining
+            await page.mouse.move(x, y)
+            await asyncio.sleep(max(0.008, step_delay * random.uniform(0.65, 1.35)))
+
+        # 松手前对齐到精确落点并停顿，避免最后一帧抖动导致落点偏移
+        await page.mouse.move(start_x + offset_x, start_y + offset_y)
+        await asyncio.sleep(random.uniform(0.10, 0.20))
+    finally:
+        if pressed:
+            try:
+                await page.mouse.up()
+            except Exception:
+                pass
 
 
 async def _select_by_label(handle, label):

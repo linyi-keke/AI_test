@@ -7,6 +7,7 @@
 ## 本次更新（2026-11-27）
 
 - 新增 `click_when`：带可读数值的进度条/倒计时到指定值时，由代码轮询 DOM 并立即点击，不靠截图追时机。
+- 新增 `drag`：按住元素、分段移动、松开，移动间隔随机化，模拟人工拖拽节奏。
 - 新增 `scroll_to`：只把元素滚到可视区域，不触发点击，避免「找元素」变成「提前点元素」。
 - 动作阶段现在同时拿到「步骤描述」和「预期结果」，页面达到预期就停，不会反复操作。
 - 模型返回多个 JSON 对象或尾随说明时，只解析第一个完整对象，不再报 `Extra data`。
@@ -24,6 +25,7 @@
 | 下拉选择 | 单选、按 value 选、容忍不间断空格；多选暂未合并为一次动作 |
 | 鼠标悬停 | 元素被替换也能触发 |
 | 滚动到元素 | 只滚到可视区域，不触发点击 |
+| 拖拽 | 按住元素分段移动再松开，模拟人工节奏 |
 | 按数值条件点击 | 带可读数值的进度条/倒计时到指定值时代码轮询并立即点击，不靠截图追 |
 | 按键 / 滚动 / 等待 | 常规操作 |
 | 浏览器原生弹窗 | 记录内容，按步骤意图决定确定或取消，链式弹窗也能处理 |
@@ -69,7 +71,7 @@ python3 -m venv .venv
 
 ```powershell
 $env:LLM_BASE_URL = "https://api.deepseek.com/chat/completions"
-$env:LLM_API_KEY  = "你的 key"
+$env:LLM_API_KEY  = "你的 key"    # 也兼容 $env:DEEPSEEK_API_KEY
 $env:LLM_MODEL    = "deepseek-flash"
 $env:LLM_SUPPORTS_VISION = "true"
 ```
@@ -128,6 +130,9 @@ $env:BROWSER_EXECUTABLE = "C:\Program Files\Google\Chrome\Application\chrome.exe
    不依赖截图和模型往返。
 8. 链式弹窗可以直接写完整预期，例如「confirm 点确定后约 1 秒弹出 alert Yes」。
    系统会记录 confirm 和后续 alert 的内容，并按步骤意图自动关闭。
+9. 拖动滑块或拖放时，把方向和距离写清楚，例如「按住滑块向右拖动 180 像素后松开」。
+   `drag` 会模拟人工节奏：按下后停顿、分段移动、每段随机间隔、松开前停顿；
+   `duration_ms` 默认 900，范围 250~5000 毫秒。
 
 ## 工作流程
 
@@ -152,6 +157,7 @@ $env:BROWSER_EXECUTABLE = "C:\Program Files\Google\Chrome\Application\chrome.exe
 | 动作 | 用途 | 关键字段 |
 | --- | --- | --- |
 | `click` | 点击元素 | `target` |
+| `drag` | 按住元素拖动，模拟人工节奏 | `target`、`offset_x`、`offset_y`、`duration_ms` |
 | `scroll_to` | 只滚动到元素，不点击 | `target` |
 | `click_when` | 等数值达到条件后立即点击 | `target`、`watch`、`operator`、`value`、`timeout_ms` |
 | `type` | 输入文本 | `target`、`text` |
