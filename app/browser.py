@@ -33,15 +33,10 @@ async def launch(playwright, headless, width, height):
         launch_options["executable_path"] = config.BROWSER_EXECUTABLE
 
     browser = await playwright.chromium.launch(**launch_options)
-    context_options = {
-        "viewport": {"width": width, "height": height},
-        "locale": "zh-CN",
-    }
-    # 人工完成验证码后保存过会话，下次启动直接复用
-    if config.STORAGE_STATE_PATH.exists():
-        context_options["storage_state"] = str(config.STORAGE_STATE_PATH)
-
-    context = await browser.new_context(**context_options)
+    context = await browser.new_context(
+        viewport={"width": width, "height": height},
+        locale="zh-CN",
+    )
     page = await context.new_page()
 
     # 浏览器原生弹窗（alert/confirm/prompt）有两个麻烦：
@@ -58,12 +53,6 @@ async def launch(playwright, headless, width, height):
     )
 
     return browser, page
-
-
-async def save_storage_state(context):
-    """保存 cookies / localStorage，供下次运行复用。"""
-    config.STORAGE_STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    await context.storage_state(path=str(config.STORAGE_STATE_PATH))
 
 
 def _decide_dialog_action(dialog, step_desc):

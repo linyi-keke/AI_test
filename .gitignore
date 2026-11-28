@@ -3,7 +3,6 @@
 .tmpdl/
 .browsers/
 .runtime-tmp/
-.session/
 .idea/
 runs/
 __pycache__/

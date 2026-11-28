@@ -14,7 +14,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import config, human, runner
+from app import config, runner
 from app.models import RunIn
 
 app = FastAPI(title="AI 测试")
@@ -49,8 +49,6 @@ async def create_run(payload: RunIn):
         "results": [],
         "summary": None,
         "error": "",
-        "waiting_human": False,
-        "waiting_reason": "",
     }
 
     task = asyncio.create_task(runner.run_task(run_id, payload.url, steps))
@@ -68,19 +66,6 @@ async def get_run(run_id: str):
     if not state:
         raise HTTPException(status_code=404, detail="没有这个任务")
     return JSONResponse(state)
-
-
-@app.post("/api/runs/{run_id}/resume")
-async def resume_run(run_id: str):
-    """人工完成验证码后，通知暂停中的任务继续。"""
-    state = runner.RUNS.get(run_id)
-    if not state:
-        raise HTTPException(status_code=404, detail="没有这个任务")
-    if not state.get("waiting_human"):
-        raise HTTPException(status_code=409, detail="当前没有等待人工验证")
-    if not human.resume(run_id):
-        raise HTTPException(status_code=409, detail="继续信号发送失败，请稍后重试")
-    return {"ok": True}
 
 
 @app.get("/")

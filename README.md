@@ -10,9 +10,6 @@
 - 新增 `drag`：按住元素、分段移动、松开，移动间隔随机化，模拟人工拖拽节奏。
 - 新增验证码/人机验证检测：命中滑动拼图、安全验证等强特征词时直接标记为环境阻断，
   不再空跑 8 轮或 120 秒；不尝试自动破解验证码。
-- 新增人工接管：`HUMAN_TAKEOVER=true` 时有头启动，遇到验证码暂停，
-  自动检测「验证成功」后继续，检测不到时用页面按钮手动继续；
-  处理完保存 `storage_state` 供后续复用。
 - 新增 `scroll_to`：只把元素滚到可视区域，不触发点击，避免「找元素」变成「提前点元素」。
 - 动作阶段现在同时拿到「步骤描述」和「预期结果」，页面达到预期就停，不会反复操作。
 - 模型返回多个 JSON 对象或尾随说明时，只解析第一个完整对象，不再报 `Extra data`。
@@ -40,7 +37,6 @@
 | 网络抖动 | 自动重试 3 次，间隔 3 秒、6 秒 |
 | 阻断检测 | 超时、连续相同动作、轮数用完、页面报错、跳登录页 |
 | 验证码检测 | 识别滑动拼图/人机验证页面，直接标记环境阻断，不尝试破解 |
-| 人工接管 | 有头暂停，人工完成验证后点按钮继续，并保存会话 |
 
 ## 环境要求
 
@@ -117,33 +113,6 @@ $env:BROWSER_EXECUTABLE = "C:\Program Files\Google\Chrome\Application\chrome.exe
 ```
 
 都找不到时，再执行 `playwright install chromium`。
-
-### 人工接管验证码
-
-默认遇到验证码直接阻断。需要人工完成时：
-
-```powershell
-$env:HUMAN_TAKEOVER = "true"
-$env:HUMAN_AUTO_RESUME = "true"     # 默认 true，检测到成功文案自动继续
-$env:CAPTCHA_WAIT_SECONDS = "300"   # 可选，默认 300 秒
-.\.venv\Scripts\python.exe run.py
-```
-
-开启后浏览器以有头模式启动。命中验证码时任务暂停，控制页显示等待提示；
-人工在浏览器里完成验证后：
-
-- 系统每 2 秒检查一次页面（包括 iframe），出现「验证成功 / 验证通过」等文案就自动继续；
-- 如果页面没有成功文案，回到控制页点「完成验证，继续」；
-- 同一次运行里人工处理过一次验证码后，后续步骤不再重复暂停；
-- 模型继续时会重新读取当前页面，再决定下一步动作。
-
-自动检测的关键词在 `app/config.py` 的 `HUMAN_SUCCESS_KEYWORDS` 里。
-
-验证完成后会把 cookies / localStorage 保存到
-`.session/storage_state.json`，下次启动自动复用，减少重复验证。
-`.session/` 已在 `.gitignore` 中。
-
-> 人工接管需要本机有可见桌面，不适合纯 headless 服务器。
 
 ## 写用例的建议
 
@@ -270,7 +239,6 @@ POST /api/runs
 - `click_when` 依赖可读的 DOM 数值，canvas/图片型进度条不支持
 - 点击后页面毫无变化的按钮，无法仅凭截图证明「点击成功」
 - 不自动破解滑块/图形验证码；检测到验证码会直接标记环境阻断
-- 人工接管需要本机有可见桌面，不能跑在无头服务器上
 
 验证码识别的特征词在 `app/config.py` 的 `CAPTCHA_KEYWORDS` / `CAPTCHA_TITLE_KEYWORDS` 里，
 可以用 `ENABLE_CAPTCHA_CHECK = False` 关闭。

@@ -11,7 +11,7 @@ from datetime import datetime
 
 from playwright.async_api import async_playwright
 
-from app import agent, browser, config, human, llm, report
+from app import agent, browser, config, llm, report
 
 # 所有任务的状态都存在这个字典里，前端靠轮询读它。
 # key 是任务号，value 里记录进度、每个步骤的结果、最终汇总。
@@ -34,7 +34,7 @@ async def run_task(run_id, url, steps):
 
     async with _LOCK:
         try:
-            await _execute(state, run_dir, run_id, url, steps)
+            await _execute(state, run_dir, url, steps)
         except Exception as exc:
             # 任何没预料到的错误都要落到状态里，不能只打日志，否则前端一直转圈。
             # 界面上只显示一句话，完整堆栈打到服务端日志，方便排查
@@ -43,7 +43,7 @@ async def run_task(run_id, url, steps):
             traceback.print_exc()
 
 
-async def _execute(state, run_dir, run_id, url, steps):
+async def _execute(state, run_dir, url, steps):
     """真正干活的部分。"""
     _check_windows_event_loop()
 
@@ -56,69 +56,12 @@ async def _execute(state, run_dir, run_id, url, steps):
     failed_before = False
 
     async with async_playwright() as playwright:
-        # 人工接管必须有可见窗口；普通模式仍按 HEADLESS 配置
-        headless = config.HEADLESS and not config.HUMAN_TAKEOVER
         browser_instance, page = await browser.launch(
             playwright,
-            headless,
+            config.HEADLESS,
             config.VIEWPORT_WIDTH,
             config.VIEWPORT_HEIGHT,
         )
-
-        async def captcha_solved():
-            """人工操作后页面是否已经出现验证成功状态。
-
-            验证码成功提示可能在 iframe 里，所以把各 frame 的可见文字都收一遍。
-            """
-            texts = []
-            for frame in page.frames:
-                try:
-                    texts.append(
-                        await frame.evaluate(
-                            "() => (document.body && document.body.innerText || '').slice(0, 5000)"
-                        )
-                    )
-                except Exception:
-                    continue
-
-            text = "\n".join(texts)
-            lowered = text.lower()
-            return any(
-                word in text or word.lower() in lowered
-                for word in config.HUMAN_SUCCESS_KEYWORDS
-            )
-
-        # 同一次运行里人工处理过一次验证码后，后续步骤不再重复暂停；
-        # 验证码 Demo 页面即使验证通过，正文里也常保留「滑动拼图」等关键词
-        captcha_handled = False
-
-        async def handle_human_wait(reason):
-            """暂停当前任务，等人工完成验证码。
-
-            优先自动检测成功文案；检测不到时，等前端点「完成验证，继续」。
-            """
-            nonlocal captcha_handled
-            state["waiting_human"] = True
-            state["waiting_reason"] = reason
-            try:
-                resumed = await human.wait(
-                    run_id,
-                    config.CAPTCHA_WAIT_SECONDS,
-                    check_done=captcha_solved if config.HUMAN_AUTO_RESUME else None,
-                    interval=config.HUMAN_POLL_INTERVAL_SECONDS,
-                )
-            finally:
-                state["waiting_human"] = False
-                state["waiting_reason"] = ""
-
-            if resumed:
-                captcha_handled = True
-                # 人工完成验证后，把 cookies / localStorage 存下来给后续运行复用
-                try:
-                    await browser.save_storage_state(page.context)
-                except Exception:
-                    pass
-            return resumed
 
         try:
             await browser.open_url(page, url, config.PAGE_OPEN_TIMEOUT)
@@ -134,8 +77,6 @@ async def _execute(state, run_dir, run_id, url, steps):
                     page,
                     step,
                     run_dir / f"step_{index}",
-                    human_wait=handle_human_wait if config.HUMAN_TAKEOVER else None,
-                    skip_captcha=captcha_handled,
                 )
                 result["index"] = index
                 # 前面的步骤失败过，这一步的结果可能受页面状态影响，先标出来
@@ -186,11 +127,6 @@ async def _execute(state, run_dir, run_id, url, steps):
             state["summary"] = summary
             state["status"] = "done"
         finally:
-            if config.HUMAN_TAKEOVER:
-                try:
-                    await browser.save_storage_state(page.context)
-                except Exception:
-                    pass
             await browser_instance.close()
 
 

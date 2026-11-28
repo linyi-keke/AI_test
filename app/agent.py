@@ -9,7 +9,7 @@ import time
 from app import browser, config, llm
 
 
-def _check_blocked_by_rule(summary, skip_captcha=False):
+def _check_blocked_by_rule(summary):
     """用固定规则检查页面是不是出了异常。
 
     规则判断比让模型判断更稳，也更省钱，所以放在每轮开头先跑一遍。
@@ -19,7 +19,7 @@ def _check_blocked_by_rule(summary, skip_captcha=False):
     # 直接标成环境阻断，省掉 8 轮动作和 120 秒超时。
     # 这个检查和 ENABLE_KEYWORD_CHECK 独立，避免关掉普通错误词检查时
     # 把验证码识别也一起关掉
-    if config.ENABLE_CAPTCHA_CHECK and not skip_captcha:
+    if config.ENABLE_CAPTCHA_CHECK:
         title = summary.get("title") or ""
         for word in config.CAPTCHA_TITLE_KEYWORDS:
             if word.lower() in title.lower():
@@ -52,15 +52,11 @@ def _check_blocked_by_rule(summary, skip_captcha=False):
     return ""
 
 
-async def run_step(page, step, step_dir, human_wait=None, skip_captcha=False):
+async def run_step(page, step, step_dir):
     """执行一个步骤，返回这一步的完整结果。
 
     结果里既有截图路径，也有每一步动作的记录，还有阻断原因，
     报告直接拿这个结果渲染，不需要再回头查别的东西。
-
-    human_wait 是可选异步回调：遇到验证码时调用它，等待人工处理。
-    返回 True 表示继续，False 表示超时/放弃。
-    skip_captcha 用于同一次运行里已经人工处理过验证码后，后续步骤不再重复暂停。
     """
     step_dir.mkdir(parents=True, exist_ok=True)
 
@@ -83,10 +79,6 @@ async def run_step(page, step, step_dir, human_wait=None, skip_captcha=False):
     history_lines = []  # 给模型看的动作历史
     blocked_reason = ""
     finished = False
-    # 人工完成验证码后，本步骤后续轮次不再重复触发验证码阻断，
-    # 让模型继续完成真正要做的操作。skip_captcha 表示同一次运行里
-    # 前面的步骤已经人工处理过验证码，后续步骤也不应再次暂停
-    captcha_waived = skip_captcha
 
     # 弹窗日志在整个步骤里累计，不再每轮清空。
     # confirm 点确定后可能隔 1 秒才弹 alert，清空会把它吞掉
@@ -107,30 +99,9 @@ async def run_step(page, step, step_dir, human_wait=None, skip_captcha=False):
             page, config.MAX_ELEMENTS, config.MAX_PAGE_TEXT
         )
 
-        # 页面自己报了错或者跳去登录页，不用再让模型试了。
-        # 验证码被人工处理过之后，本步骤跳过验证码检测
-        rule_block = _check_blocked_by_rule(
-            summary, skip_captcha=captcha_waived
-        )
+        # 页面自己报了错、跳去登录页或出现验证码，不用再让模型试了
+        rule_block = _check_blocked_by_rule(summary)
         if rule_block:
-            if human_wait and rule_block.startswith("目标站点要求人机验证"):
-                wait_started = time.time()
-                try:
-                    resumed = await human_wait(rule_block)
-                except Exception as exc:
-                    blocked_reason = f"等待人工处理验证码失败：{exc}"
-                    break
-                finally:
-                    # 人工等待时间不应计入单步骤 120 秒上限
-                    started_at += time.time() - wait_started
-
-                if resumed:
-                    captcha_waived = True
-                    continue
-
-                blocked_reason = "等待人工完成验证码超时，已放弃这一步"
-                break
-
             blocked_reason = rule_block
             break
 
