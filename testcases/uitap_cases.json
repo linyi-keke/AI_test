@@ -1,0 +1,1461 @@
+{
+  "suite": "UITAP Web UI 测试用例集",
+  "base_url": "http://www.uitestingplayground.com",
+  "version": "1.0",
+  "case_count": 80,
+  "legend": {
+    "support": {
+      "yes": "当前执行器可直接运行",
+      "weak": "可运行，但断言只能依赖截图/页面文字",
+      "no": "执行器缺少能力（iframe / Shadow DOM / 文件上传），需补能力或人工执行"
+    },
+    "priority": {
+      "P0": "冒烟/核心链路",
+      "P1": "主要功能",
+      "P2": "边界与健壮性"
+    },
+    "category": "功能 / 等待 / 滚动 / 负向 / 边界 / 稳定性 / 交互 / 容错 / 导航 / 一致性"
+  },
+  "cases": [
+    {
+      "id": "HOME-001",
+      "title": "首页展示全部测试场景入口",
+      "page": "Home",
+      "url": "http://www.uitestingplayground.com/home",
+      "priority": "P1",
+      "category": "导航",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "打开首页，确认页面主标题显示「UI Test Automation Playground」",
+          "expect": "页面顶部可见标题「UI Test Automation Playground」，并显示引用语「Quality is not an act, it is a habit.」"
+        },
+        {
+          "desc": "向下浏览首页的卡片列表，找到 Dynamic ID、Class Attribute、Hidden Layers 三个入口",
+          "expect": "卡片列表中依次可见 Dynamic ID、Class Attribute、Hidden Layers，每张卡片带一句功能说明"
+        }
+      ]
+    },
+    {
+      "id": "HOME-002",
+      "title": "从首页进入 Dynamic ID 页面",
+      "page": "Home",
+      "url": "http://www.uitestingplayground.com/home",
+      "priority": "P1",
+      "category": "导航",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "在首页卡片区点击「Dynamic ID」",
+          "expect": "页面跳转到 /dynamicid，标题显示「Dynamic ID」，正文出现「Button with Dynamic ID」按钮"
+        }
+      ]
+    },
+    {
+      "id": "HOME-003",
+      "title": "顶部导航栏 Home / Resources 切换",
+      "page": "Home",
+      "url": "http://www.uitestingplayground.com/home",
+      "priority": "P2",
+      "category": "导航",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击顶部导航栏的「Resources」",
+          "expect": "页面跳转到 /resources，页面出现 Resources 相关的内容标题"
+        },
+        {
+          "desc": "点击顶部导航栏的「Home」",
+          "expect": "回到 /home，重新看到「UI Test Automation Playground」标题"
+        }
+      ]
+    },
+    {
+      "id": "HOME-004",
+      "title": "全部 29 个场景入口均可跳转",
+      "page": "Home",
+      "url": "http://www.uitestingplayground.com/home",
+      "priority": "P0",
+      "category": "导航",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "依次点击首页的 Dynamic ID、Class Attribute、Hidden Layers、Load Delay、AJAX Data、Client Side Delay 卡片，每次确认后返回首页",
+          "expect": "六个页面均能正常打开，标题分别为 Dynamic ID、Class Attribute、Hidden Layers、Load Delays、AJAX Data、Client Side Delay"
+        },
+        {
+          "desc": "依次点击 Click、Text Input、Scrollbars、Dynamic Table、Verify Text、Progress Bar 卡片，每次确认后返回首页",
+          "expect": "六个页面均能正常打开，标题分别为 Click、Text Input、Scrollbars、Dynamic Table、Verify Text、Progress Bar"
+        },
+        {
+          "desc": "依次点击 Visibility、Sample App、Mouse Over、Non-Breaking Space、Overlapped Element、Shadow DOM 卡片，每次确认后返回首页",
+          "expect": "六个页面均能正常打开，标题分别为 Visibility、Sample App、Mouse Over、Non-Breaking Space、Overlapped Element、Shadow DOM"
+        },
+        {
+          "desc": "依次点击 Alerts、File Upload、Animated Button、Disabled Input、Auto Wait、Frames 卡片，每次确认后返回首页",
+          "expect": "六个页面均能正常打开，标题分别为 Alerts、File Upload、Animated Button、Disabled Input、Auto Wait、Frames"
+        },
+        {
+          "desc": "依次点击 Geo Location、Clear Input、Scroll to Click、CSS Selectors、Select 卡片，每次确认后返回首页",
+          "expect": "五个页面均能正常打开，标题分别为 Geo Location、Clear Input、Scroll to Click、CSS Selectors、Select"
+        }
+      ]
+    },
+    {
+      "id": "DYID-001",
+      "title": "点击动态 ID 按钮",
+      "page": "Dynamic ID",
+      "url": "http://www.uitestingplayground.com/dynamicid",
+      "priority": "P0",
+      "category": "功能",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击页面上的「Button with Dynamic ID」按钮",
+          "expect": "按钮被成功点击，页面无报错、无弹窗，按钮保持可见"
+        }
+      ]
+    },
+    {
+      "id": "DYID-002",
+      "title": "刷新后按钮 ID 变化，仍能按文字点击",
+      "page": "Dynamic ID",
+      "url": "http://www.uitestingplayground.com/dynamicid",
+      "priority": "P0",
+      "category": "稳定性",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "刷新页面，确认「Button with Dynamic ID」按钮仍然存在",
+          "expect": "刷新后页面重新显示「Button with Dynamic ID」按钮，按钮可点击"
+        },
+        {
+          "desc": "再次点击「Button with Dynamic ID」按钮",
+          "expect": "按钮被成功点击，测试不因按钮 ID 变化而失败"
+        }
+      ]
+    },
+    {
+      "id": "DYID-003",
+      "title": "页面不存在其他可点击元素",
+      "page": "Dynamic ID",
+      "url": "http://www.uitestingplayground.com/dynamicid",
+      "priority": "P1",
+      "category": "负向",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "浏览整个 Dynamic ID 页面，寻找除「Button with Dynamic ID」之外的按钮或链接",
+          "expect": "除顶部导航栏外，页面只有一个「Button with Dynamic ID」按钮，没有其他业务按钮"
+        }
+      ]
+    },
+    {
+      "id": "CLAS-001",
+      "title": "点击蓝色主按钮弹出 Primary button pressed",
+      "page": "Class Attribute",
+      "url": "http://www.uitestingplayground.com/classattr",
+      "priority": "P0",
+      "category": "功能",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击页面上三个按钮中蓝色的「Button」（class 中含 btn-primary 的那个）",
+          "expect": "弹出浏览器 alert，内容为「Primary button pressed」；点击确定后弹窗关闭"
+        }
+      ]
+    },
+    {
+      "id": "CLAS-002",
+      "title": "点击黄色警告按钮不触发弹窗",
+      "page": "Class Attribute",
+      "url": "http://www.uitestingplayground.com/classattr",
+      "priority": "P1",
+      "category": "负向",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击页面上三个按钮中最左侧的黄色「Button」（class 中含 btn-warning 的那个）",
+          "expect": "页面不出现任何 alert 弹窗，页面保持原状"
+        }
+      ]
+    },
+    {
+      "id": "CLAS-003",
+      "title": "点击绿色成功按钮不触发弹窗",
+      "page": "Class Attribute",
+      "url": "http://www.uitestingplayground.com/classattr",
+      "priority": "P1",
+      "category": "负向",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击页面上三个按钮中间的绿色「Button」（class 中含 btn-success 的那个）",
+          "expect": "页面不出现任何 alert 弹窗，页面保持原状"
+        }
+      ]
+    },
+    {
+      "id": "CLAS-004",
+      "title": "连续点击主按钮可重复触发弹窗",
+      "page": "Class Attribute",
+      "url": "http://www.uitestingplayground.com/classattr",
+      "priority": "P2",
+      "category": "容错",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "连续两次点击蓝色主按钮「Button」，每次弹窗出现后点击确定",
+          "expect": "两次点击各弹出一次「Primary button pressed」，说明按钮未被点击后失效"
+        }
+      ]
+    },
+    {
+      "id": "HIDL-001",
+      "title": "首次点击绿色按钮弹出覆盖层",
+      "page": "Hidden Layers",
+      "url": "http://www.uitestingplayground.com/hiddenlayers",
+      "priority": "P0",
+      "category": "功能",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击页面上的绿色「Button」",
+          "expect": "按钮上方浮出一个蓝色「Button」覆盖层，绿色按钮被挡住"
+        }
+      ]
+    },
+    {
+      "id": "HIDL-002",
+      "title": "覆盖层出现后再点绿色按钮不生效",
+      "page": "Hidden Layers",
+      "url": "http://www.uitestingplayground.com/hiddenlayers",
+      "priority": "P1",
+      "category": "负向",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "先点击一次绿色「Button」，等待蓝色覆盖层出现",
+          "expect": "绿色按钮被蓝色「Button」覆盖层遮挡，页面上出现黄色提示「User can not click green button in the current application state!」"
+        },
+        {
+          "desc": "尝试再次点击原绿色「Button」所在位置",
+          "expect": "绿色按钮没有被再次点击，页面不新增提示文字，状态与上一步一致"
+        }
+      ]
+    },
+    {
+      "id": "LOAD-001",
+      "title": "页面加载延迟后按钮出现并可点击",
+      "page": "Load Delay",
+      "url": "http://www.uitestingplayground.com/loaddelay",
+      "priority": "P0",
+      "category": "等待",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "打开 Load Delay 页面，等待页面加载完成",
+          "expect": "页面主体出现标题「Load Delays」，并显示「Button Appearing After Delay」按钮"
+        },
+        {
+          "desc": "点击「Button Appearing After Delay」按钮",
+          "expect": "按钮被成功点击，页面无报错、无弹窗"
+        }
+      ]
+    },
+    {
+      "id": "AJAX-001",
+      "title": "点击按钮后等待 AJAX 数据出现并点击标签",
+      "page": "AJAX Data",
+      "url": "http://www.uitestingplayground.com/ajax",
+      "priority": "P0",
+      "category": "等待",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击「Button Triggering AJAX Request」按钮",
+          "expect": "按钮右侧出现加载指示（spinner），随后出现一行绿色背景的数据文案"
+        },
+        {
+          "desc": "点击新出现的绿色背景数据文案",
+          "expect": "绿色文案被点击，页面无报错，文案保持显示"
+        }
+      ]
+    },
+    {
+      "id": "AJAX-002",
+      "title": "数据加载期间不能误判为完成",
+      "page": "AJAX Data",
+      "url": "http://www.uitestingplayground.com/ajax",
+      "priority": "P1",
+      "category": "等待",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击「Button Triggering AJAX Request」按钮后立即观察页面",
+          "expect": "按钮旁出现加载指示，此时页面尚未出现绿色数据文案"
+        },
+        {
+          "desc": "不刷新页面，等待最多 15 秒",
+          "expect": "绿色背景的数据文案在 15 秒内出现，加载指示消失"
+        }
+      ]
+    },
+    {
+      "id": "CLID-001",
+      "title": "等待客户端计算结果显示",
+      "page": "Client Side Delay",
+      "url": "http://www.uitestingplayground.com/clientdelay",
+      "priority": "P0",
+      "category": "等待",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击「Button Triggering Client Side Logic」按钮",
+          "expect": "按钮旁出现加载指示，页面暂未显示结果文案"
+        },
+        {
+          "desc": "等待 15 秒后观察页面",
+          "expect": "出现绿色背景文案「Data calculated on the client side.」，加载指示消失"
+        },
+        {
+          "desc": "点击「Data calculated on the client side.」这行文案",
+          "expect": "文案被点击，页面无报错，文案保持显示"
+        }
+      ]
+    },
+    {
+      "id": "CLIC-001",
+      "title": "物理点击可绕过 DOM 事件屏蔽",
+      "page": "Click",
+      "url": "http://www.uitestingplayground.com/click",
+      "priority": "P0",
+      "category": "功能",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击「Button That Ignores DOM Click Event」按钮",
+          "expect": "按钮背景由蓝色变为绿色，说明物理点击已生效"
+        }
+      ]
+    },
+    {
+      "id": "CLIC-002",
+      "title": "仅触发 DOM 事件的点击不应改变按钮颜色",
+      "page": "Click",
+      "url": "http://www.uitestingplayground.com/click",
+      "priority": "P1",
+      "category": "边界",
+      "support": "weak",
+      "steps": [
+        {
+          "desc": "在不产生真实鼠标坐标的情况下触发按钮的 click 事件（DOM 事件模拟）",
+          "expect": "按钮保持蓝色，不变成绿色，说明该页面确实屏蔽了事件模拟点击"
+        }
+      ]
+    },
+    {
+      "id": "TEXT-001",
+      "title": "输入新名称后点击按钮更新按钮文字",
+      "page": "Text Input",
+      "url": "http://www.uitestingplayground.com/textinput",
+      "priority": "P0",
+      "category": "功能",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "在「Set New Button Name」输入框中输入「MyButton」",
+          "expect": "输入框内显示「MyButton」"
+        },
+        {
+          "desc": "点击下方按钮「Button That Should Change it's Name Based on Input Value」",
+          "expect": "该按钮的文字变为「MyButton」"
+        }
+      ]
+    },
+    {
+      "id": "TEXT-002",
+      "title": "中文与特殊字符名称同样生效",
+      "page": "Text Input",
+      "url": "http://www.uitestingplayground.com/textinput",
+      "priority": "P1",
+      "category": "边界",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "清空输入框，输入「提交 按钮#1」",
+          "expect": "输入框内显示「提交 按钮#1」"
+        },
+        {
+          "desc": "点击下方按钮",
+          "expect": "按钮文字变为「提交 按钮#1」，中文字符未丢失"
+        }
+      ]
+    },
+    {
+      "id": "TEXT-003",
+      "title": "空名称提交不改变按钮文字",
+      "page": "Text Input",
+      "url": "http://www.uitestingplayground.com/textinput",
+      "priority": "P2",
+      "category": "边界",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "清空输入框，确保内容为空",
+          "expect": "输入框内容为空"
+        },
+        {
+          "desc": "点击下方按钮",
+          "expect": "按钮文字保持不变（仍为默认的「Button That Should Change it's Name Based on Input Value」）"
+        }
+      ]
+    },
+    {
+      "id": "SCRO-001",
+      "title": "滚动容器内找到并点击隐藏按钮",
+      "page": "Scrollbars",
+      "url": "http://www.uitestingplayground.com/scrollbars",
+      "priority": "P0",
+      "category": "滚动",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "在页面的滚动区域中向下、向右滚动，找到「Hiding Button」",
+          "expect": "「Hiding Button」按钮进入可视区域，完整显示"
+        },
+        {
+          "desc": "点击「Hiding Button」",
+          "expect": "按钮被成功点击，页面无报错"
+        }
+      ]
+    },
+    {
+      "id": "DYTB-001",
+      "title": "读取 Chrome 的 CPU 值并与黄色标签对比",
+      "page": "Dynamic Table",
+      "url": "http://www.uitestingplayground.com/dynamictable",
+      "priority": "P0",
+      "category": "功能",
+      "support": "weak",
+      "steps": [
+        {
+          "desc": "在任务表格中找到 Name 列为「Chrome」的那一行",
+          "expect": "定位到 Chrome 行，可见 CPU 列的百分比数值"
+        },
+        {
+          "desc": "读取 Chrome 行的 CPU 值，并与页面下方黄色标签「Chrome CPU: …」对比",
+          "expect": "表格中 Chrome 行的 CPU 值与黄色标签显示的数值完全一致"
+        }
+      ]
+    },
+    {
+      "id": "DYTB-002",
+      "title": "刷新后表格列顺序变化仍能取到同一单元格",
+      "page": "Dynamic Table",
+      "url": "http://www.uitestingplayground.com/dynamictable",
+      "priority": "P1",
+      "category": "稳定性",
+      "support": "weak",
+      "steps": [
+        {
+          "desc": "刷新页面，观察表头顺序",
+          "expect": "表头（Name / CPU / Memory / Disk / Network）顺序与刷新前可能不同"
+        },
+        {
+          "desc": "再次定位 Chrome 行的 CPU 值，并与黄色标签对比",
+          "expect": "仍能正确取到 Chrome 的 CPU 值，且与黄色标签一致"
+        }
+      ]
+    },
+    {
+      "id": "VERT-001",
+      "title": "识别含嵌套与空白的 Welcome 文案",
+      "page": "Verify Text",
+      "url": "http://www.uitestingplayground.com/verifytext",
+      "priority": "P0",
+      "category": "功能",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "在页面中寻找以「Welcome」开头、以「!」结尾的一段白色文字",
+          "expect": "找到文案，屏幕上显示为「Welcome UserName!」"
+        }
+      ]
+    },
+    {
+      "id": "VERT-002",
+      "title": "文案内部空白不影响文本断言",
+      "page": "Verify Text",
+      "url": "http://www.uitestingplayground.com/verifytext",
+      "priority": "P1",
+      "category": "边界",
+      "support": "weak",
+      "steps": [
+        {
+          "desc": "读取 Welcome 文案的原始文本并检查其中的空格数量",
+          "expect": "原始文本中存在多余空格（DOM 文本与屏幕显示不一致），断言时必须先归一化空白"
+        }
+      ]
+    },
+    {
+      "id": "PROG-001",
+      "title": "进度到 75% 时停止",
+      "page": "Progress Bar",
+      "url": "http://www.uitestingplayground.com/progressbar",
+      "priority": "P0",
+      "category": "功能",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击「Start」按钮",
+          "expect": "进度条开始增长，百分比文字从 25% 逐渐变大"
+        },
+        {
+          "desc": "等待进度条数值到达或刚超过 75%（75% 到 76% 之间）时点击「Stop」",
+          "expect": "进度条停止增长，百分比停留在 74% 到 76% 之间"
+        },
+        {
+          "desc": "查看页面下方的 Result 结果行",
+          "expect": "Result 显示的差值在 -1 到 1 之间（例如「Result: 0」或「Result: 1」）"
+        }
+      ]
+    },
+    {
+      "id": "PROG-002",
+      "title": "未开始时停止不产生结果",
+      "page": "Progress Bar",
+      "url": "http://www.uitestingplayground.com/progressbar",
+      "priority": "P2",
+      "category": "边界",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "在未点击 Start 的初始状态下直接点击「Stop」",
+          "expect": "进度条仍为 25%，Result 显示「Result: n/a」，页面无报错"
+        }
+      ]
+    },
+    {
+      "id": "VISI-001",
+      "title": "点击 Hide 后各按钮的可见性变化",
+      "page": "Visibility",
+      "url": "http://www.uitestingplayground.com/visibility",
+      "priority": "P0",
+      "category": "功能",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击页面顶部的「Hide」按钮",
+          "expect": "页面上 Removed、Zero Width、Overlapped、Opacity 0、Visibility Hidden、Display None、Offscreen 七类按钮全部不可见，Hide 按钮仍可见"
+        }
+      ]
+    },
+    {
+      "id": "VISI-002",
+      "title": "隐藏后的按钮不可点击",
+      "page": "Visibility",
+      "url": "http://www.uitestingplayground.com/visibility",
+      "priority": "P1",
+      "category": "负向",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击「Hide」按钮隐藏全部目标按钮",
+          "expect": "七类目标按钮从界面上消失或被遮挡"
+        },
+        {
+          "desc": "尝试点击原来「Display None」按钮所在的位置",
+          "expect": "点击没有命中任何按钮，页面状态不变、无报错"
+        }
+      ]
+    },
+    {
+      "id": "SAMP-001",
+      "title": "正确账号密码登录成功",
+      "page": "Sample App",
+      "url": "http://www.uitestingplayground.com/sampleapp",
+      "priority": "P0",
+      "category": "功能",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "在「User Name」输入框输入「tester」",
+          "expect": "输入框显示「tester」"
+        },
+        {
+          "desc": "在密码输入框输入「pwd」",
+          "expect": "密码框显示为掩码圆点，长度与输入一致"
+        },
+        {
+          "desc": "点击「Log In」按钮",
+          "expect": "状态文字变为「Welcome, tester!」，按钮文字变为「Log Out」"
+        }
+      ]
+    },
+    {
+      "id": "SAMP-002",
+      "title": "错误密码登录失败",
+      "page": "Sample App",
+      "url": "http://www.uitestingplayground.com/sampleapp",
+      "priority": "P0",
+      "category": "负向",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "在「User Name」输入框输入「tester」，在密码框输入「wrong」",
+          "expect": "两个输入框分别显示「tester」和掩码"
+        },
+        {
+          "desc": "点击「Log In」按钮",
+          "expect": "状态文字变为「Invalid username/password」，两个输入框被清空，按钮仍为「Log In」"
+        }
+      ]
+    },
+    {
+      "id": "SAMP-003",
+      "title": "用户名为空时登录失败",
+      "page": "Sample App",
+      "url": "http://www.uitestingplayground.com/sampleapp",
+      "priority": "P1",
+      "category": "边界",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "不填 User Name，只在密码框输入「pwd」，点击「Log In」",
+          "expect": "状态文字变为「Invalid username/password」，登录失败"
+        }
+      ]
+    },
+    {
+      "id": "SAMP-004",
+      "title": "登录成功后退出并清空表单",
+      "page": "Sample App",
+      "url": "http://www.uitestingplayground.com/sampleapp",
+      "priority": "P1",
+      "category": "功能",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "用「tester」/「pwd」登录，看到「Welcome, tester!」",
+          "expect": "登录成功，按钮文字为「Log Out」"
+        },
+        {
+          "desc": "点击「Log Out」按钮",
+          "expect": "状态文字恢复为「User logged out.」，按钮文字变回「Log In」，两个输入框被清空"
+        }
+      ]
+    },
+    {
+      "id": "MOUS-001",
+      "title": "悬停后链接被替换，连续点击两次计数加 2",
+      "page": "Mouse Over",
+      "url": "http://www.uitestingplayground.com/mouseover",
+      "priority": "P0",
+      "category": "功能",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "把鼠标悬停在第一个链接「Click me」上",
+          "expect": "链接文字颜色变为黄色（进入 Active Link 状态），鼠标悬停时链接的 DOM 被替换"
+        },
+        {
+          "desc": "点击一次「Click me」链接",
+          "expect": "下方计数变为「The link above clicked 1 times.」"
+        },
+        {
+          "desc": "再次把鼠标悬停到「Click me」上并点击一次",
+          "expect": "下方计数变为「The link above clicked 2 times.」"
+        }
+      ]
+    },
+    {
+      "id": "MOUS-002",
+      "title": "第二个链接（Link Button）悬停替换后仍可点击",
+      "page": "Mouse Over",
+      "url": "http://www.uitestingplayground.com/mouseover",
+      "priority": "P1",
+      "category": "功能",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "把鼠标悬停在第二个链接「Link Button」上",
+          "expect": "链接变为可点击状态（黄色）"
+        },
+        {
+          "desc": "点击一次「Link Button」",
+          "expect": "下方计数变为「The link above clicked 1 times.」"
+        }
+      ]
+    },
+    {
+      "id": "NBSP-001",
+      "title": "点击含不间断空格的按钮",
+      "page": "Non-Breaking Space",
+      "url": "http://www.uitestingplayground.com/nbsp",
+      "priority": "P0",
+      "category": "功能",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击页面上的「My Button」按钮（文字中间是不间断空格）",
+          "expect": "按钮被成功点击，页面无报错、无弹窗"
+        }
+      ]
+    },
+    {
+      "id": "OVER-001",
+      "title": "滚动后向 Name 输入框输入文本",
+      "page": "Overlapped Element",
+      "url": "http://www.uitestingplayground.com/overlapped",
+      "priority": "P0",
+      "category": "滚动",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "在页面的滚动区域中向下滚动，直到「Name」输入框完整露出、不被灰色层遮挡",
+          "expect": "Name 输入框完整可见，并位于灰色遮挡层上方"
+        },
+        {
+          "desc": "在「Name」输入框中输入「John」",
+          "expect": "输入框内保留「John」，内容没有被自动清空"
+        }
+      ]
+    },
+    {
+      "id": "OVER-002",
+      "title": "未滚动时输入会被清空",
+      "page": "Overlapped Element",
+      "url": "http://www.uitestingplayground.com/overlapped",
+      "priority": "P1",
+      "category": "负向",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "不滚动页面，直接在「Name」输入框被灰色层遮挡的位置尝试输入「John」",
+          "expect": "输入内容未被保留（输入框被遮挡时页面会清空输入），说明必须先滚动"
+        }
+      ]
+    },
+    {
+      "id": "SHAD-001",
+      "title": "生成 GUID 并复制到剪贴板",
+      "page": "Shadow DOM",
+      "url": "http://www.uitestingplayground.com/shadowdom",
+      "priority": "P1",
+      "category": "功能",
+      "support": "no",
+      "steps": [
+        {
+          "desc": "点击 GUID 生成器中的齿轮（生成）按钮",
+          "expect": "输入框内出现一个 36 位、带连字符的 GUID"
+        },
+        {
+          "desc": "点击生成器中的复制按钮",
+          "expect": "GUID 被写入剪贴板（页面无可见提示，需读取剪贴板验证）"
+        }
+      ]
+    },
+    {
+      "id": "SHAD-002",
+      "title": "剪贴板内容与输入框一致",
+      "page": "Shadow DOM",
+      "url": "http://www.uitestingplayground.com/shadowdom",
+      "priority": "P2",
+      "category": "一致性",
+      "support": "no",
+      "steps": [
+        {
+          "desc": "读取剪贴板中刚复制的文本",
+          "expect": "剪贴板内容与 Shadow DOM 输入框中的 GUID 完全一致"
+        }
+      ]
+    },
+    {
+      "id": "ALER-001",
+      "title": "处理 alert 弹窗",
+      "page": "Alerts",
+      "url": "http://www.uitestingplayground.com/alerts",
+      "priority": "P0",
+      "category": "功能",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击「Alert」按钮",
+          "expect": "弹出 alert，内容为「Today is a working day. Or less likely a holiday.」，点击确定后弹窗关闭"
+        }
+      ]
+    },
+    {
+      "id": "ALER-002",
+      "title": "确认 confirm 弹窗后出现 Yes",
+      "page": "Alerts",
+      "url": "http://www.uitestingplayground.com/alerts",
+      "priority": "P0",
+      "category": "功能",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击「Confirm」按钮，在弹出框中选择确定",
+          "expect": "先弹出 confirm「Today is Friday. Do you agree?」，确定后约 1 秒再弹出 alert「Yes」，关闭该 alert"
+        }
+      ]
+    },
+    {
+      "id": "ALER-003",
+      "title": "取消 confirm 弹窗后出现 No",
+      "page": "Alerts",
+      "url": "http://www.uitestingplayground.com/alerts",
+      "priority": "P1",
+      "category": "负向",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击「Confirm」按钮，在弹出框中点击取消",
+          "expect": "confirm 弹窗关闭，约 1 秒后弹出 alert「No」，关闭该 alert"
+        }
+      ]
+    },
+    {
+      "id": "ALER-004",
+      "title": "prompt 弹窗提交非默认值",
+      "page": "Alerts",
+      "url": "http://www.uitestingplayground.com/alerts",
+      "priority": "P1",
+      "category": "功能",
+      "support": "weak",
+      "steps": [
+        {
+          "desc": "点击「Prompt」按钮，保持输入框默认值「cats」并点击确定",
+          "expect": "prompt 弹窗关闭，约 1 秒后弹出 alert「User value: cats」"
+        }
+      ]
+    },
+    {
+      "id": "ALER-005",
+      "title": "prompt 弹窗取消后的提示",
+      "page": "Alerts",
+      "url": "http://www.uitestingplayground.com/alerts",
+      "priority": "P2",
+      "category": "负向",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击「Prompt」按钮，在弹出框中点击取消",
+          "expect": "prompt 关闭，约 1 秒后弹出 alert「User value: no answer」"
+        }
+      ]
+    },
+    {
+      "id": "ALER-006",
+      "title": "三个弹窗的文案与默认值符合预期",
+      "page": "Alerts",
+      "url": "http://www.uitestingplayground.com/alerts",
+      "priority": "P1",
+      "category": "边界",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击「Alert」按钮并读取弹窗文案",
+          "expect": "弹窗文案为「Today is a working day. Or less likely a holiday.」，且只有一个确定按钮"
+        },
+        {
+          "desc": "点击「Prompt」按钮并读取弹窗文案与默认值",
+          "expect": "弹窗文案为「Choose \"cats\" or 'dogs'. Enter your value:」，输入框默认值为「cats」"
+        }
+      ]
+    },
+    {
+      "id": "UPLO-001",
+      "title": "通过 Browse files 上传单个文件",
+      "page": "File Upload",
+      "url": "http://www.uitestingplayground.com/upload",
+      "priority": "P1",
+      "category": "功能",
+      "support": "no",
+      "steps": [
+        {
+          "desc": "点击「Browse files」按钮，选择一个小于 15MB 的 .txt 文件",
+          "expect": "文件出现在上传列表中，页面显示「1 file(s) selected」"
+        }
+      ]
+    },
+    {
+      "id": "UPLO-002",
+      "title": "拖拽上传文件",
+      "page": "File Upload",
+      "url": "http://www.uitestingplayground.com/upload",
+      "priority": "P2",
+      "category": "功能",
+      "support": "no",
+      "steps": [
+        {
+          "desc": "把一个文件拖拽到「Drag and drop your files here」区域",
+          "expect": "拖拽区域高亮，松手后文件出现在列表中，页面显示「1 file(s) selected」"
+        }
+      ]
+    },
+    {
+      "id": "UPLO-003",
+      "title": "上传不支持的文件类型",
+      "page": "File Upload",
+      "url": "http://www.uitestingplayground.com/upload",
+      "priority": "P2",
+      "category": "负向",
+      "support": "no",
+      "steps": [
+        {
+          "desc": "通过「Browse files」选择一个 .exe 文件",
+          "expect": "文件选择器只允许 .pdf/.docx/.pptx/.txt/.xlsx，.exe 无法被选中"
+        }
+      ]
+    },
+    {
+      "id": "ANIM-001",
+      "title": "等待动画结束后点击 Moving Target",
+      "page": "Animated Button",
+      "url": "http://www.uitestingplayground.com/animation",
+      "priority": "P0",
+      "category": "等待",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击「Start Animation」按钮",
+          "expect": "状态文字变为「Animating the button...」，「Moving Target」按钮开始绕圈移动"
+        },
+        {
+          "desc": "等待约 5 秒直到「Moving Target」停止移动、状态文字变为「Animation done」",
+          "expect": "「Moving Target」停稳后不再移动，状态文字为「Animation done」"
+        },
+        {
+          "desc": "点击已停止的「Moving Target」按钮",
+          "expect": "状态文字显示「Moving Target clicked. It's class name is 'btn btn-primary'」，class 中不含 spin"
+        }
+      ]
+    },
+    {
+      "id": "ANIM-002",
+      "title": "动画过程中点击目标按钮会失败",
+      "page": "Animated Button",
+      "url": "http://www.uitestingplayground.com/animation",
+      "priority": "P2",
+      "category": "负向",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击「Start Animation」，不等动画结束就尝试点击「Moving Target」",
+          "expect": "点击无法命中移动中的按钮，状态文字停留或显示「Animating the button...」"
+        }
+      ]
+    },
+    {
+      "id": "DISB-001",
+      "title": "等待输入框变为可用后输入文本",
+      "page": "Disabled Input",
+      "url": "http://www.uitestingplayground.com/disabledinput",
+      "priority": "P0",
+      "category": "等待",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击「Enable Edit Field with 5 seconds delay」按钮",
+          "expect": "状态文字变为「Input Disabled...」，编辑框变为灰色禁用状态"
+        },
+        {
+          "desc": "等待约 5 秒，直到状态文字变为「Input Enabled...」",
+          "expect": "状态文字为「Input Enabled...」，编辑框恢复可用"
+        },
+        {
+          "desc": "在编辑框中输入「hello」并按 Tab 键失焦",
+          "expect": "状态文字变为「Value changed to: hello」"
+        }
+      ]
+    },
+    {
+      "id": "AUTW-001",
+      "title": "元素被设为不可见后等待 3 秒恢复再点击",
+      "page": "Auto Wait",
+      "url": "http://www.uitestingplayground.com/autowait",
+      "priority": "P0",
+      "category": "等待",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "在「Choose an element type」下拉框中选择「Button」",
+          "expect": "Playground 区域显示一个「Button」目标按钮"
+        },
+        {
+          "desc": "取消勾选「Visible」复选框，然后点击「Apply 3s」按钮",
+          "expect": "状态文字显示「Target element settings applied for 3 seconds.」，目标按钮不可见"
+        },
+        {
+          "desc": "等待 3 秒后，点击恢复可见的「Button」目标按钮",
+          "expect": "状态文字变为「Target clicked.」"
+        }
+      ]
+    },
+    {
+      "id": "AUTW-002",
+      "title": "元素被禁用后等待 5 秒恢复再输入",
+      "page": "Auto Wait",
+      "url": "http://www.uitestingplayground.com/autowait",
+      "priority": "P0",
+      "category": "等待",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "在元素类型下拉框中选择「Input」",
+          "expect": "Playground 区域显示一个文本输入框"
+        },
+        {
+          "desc": "取消勾选「Enabled」复选框，点击「Apply 5s」",
+          "expect": "状态文字显示「Target element settings applied for 5 seconds.」，输入框变为禁用"
+        },
+        {
+          "desc": "等待 5 秒后，在恢复可用的输入框中输入「autowait」并按 Tab 失焦",
+          "expect": "状态文字变为「Text: autowait」"
+        }
+      ]
+    },
+    {
+      "id": "AUTW-003",
+      "title": "元素被遮挡后等待 10 秒恢复再点击",
+      "page": "Auto Wait",
+      "url": "http://www.uitestingplayground.com/autowait",
+      "priority": "P1",
+      "category": "等待",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "保持元素类型为「Button」，取消勾选「On Top」后点击「Apply 10s」",
+          "expect": "状态文字显示「Target element settings applied for 10 seconds.」，目标按钮被红色半透明层覆盖"
+        },
+        {
+          "desc": "等待 10 秒后点击恢复可点的「Button」",
+          "expect": "状态文字变为「Target clicked.」"
+        }
+      ]
+    },
+    {
+      "id": "AUTW-004",
+      "title": "切换到 Select 类型后选择选项",
+      "page": "Auto Wait",
+      "url": "http://www.uitestingplayground.com/autowait",
+      "priority": "P2",
+      "category": "边界",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "在元素类型下拉框中选择「Select」",
+          "expect": "Playground 区域出现一个含 Item 1 / Item 2 / Item 3 的下拉框"
+        },
+        {
+          "desc": "在该下拉框中选择「Item 3」",
+          "expect": "状态文字变为「Selected: Item 3」"
+        }
+      ]
+    },
+    {
+      "id": "AUTW-005",
+      "title": "元素尺寸被置零后等待恢复再点击",
+      "page": "Auto Wait",
+      "url": "http://www.uitestingplayground.com/autowait",
+      "priority": "P2",
+      "category": "边界",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "保持元素类型为「Button」，取消勾选「Non Zero Size」后点击「Apply 3s」",
+          "expect": "状态文字显示「Target element settings applied for 3 seconds.」，目标按钮尺寸变为 0、无法点击"
+        },
+        {
+          "desc": "等待 3 秒后点击恢复尺寸的「Button」",
+          "expect": "状态文字变为「Target clicked.」"
+        }
+      ]
+    },
+    {
+      "id": "FRAM-001",
+      "title": "外层 iframe 内按不同定位策略点击按钮",
+      "page": "Frames",
+      "url": "http://www.uitestingplayground.com/frames",
+      "priority": "P1",
+      "category": "功能",
+      "support": "no",
+      "steps": [
+        {
+          "desc": "切换到外层 iframe（Outer Frame，Level 1）",
+          "expect": "iframe 内显示「Outer Frame (Level 1)」以及 Edit / Submit / Click me / Primary 四个按钮"
+        },
+        {
+          "desc": "依次点击「Edit」和「Submit」按钮",
+          "expect": "iframe 内结果文字依次显示「Button pressed: Edit」「Button pressed: Submit」"
+        }
+      ]
+    },
+    {
+      "id": "FRAM-002",
+      "title": "内层嵌套 iframe 内点击同名按钮",
+      "page": "Frames",
+      "url": "http://www.uitestingplayground.com/frames",
+      "priority": "P1",
+      "category": "功能",
+      "support": "no",
+      "steps": [
+        {
+          "desc": "先切换到外层 iframe，再切换到内层 iframe（Inner Frame，Level 2）",
+          "expect": "内层 iframe 显示「Inner Frame (Level 2)」以及同样的四个按钮"
+        },
+        {
+          "desc": "点击内层 iframe 中的「Primary」按钮",
+          "expect": "内层 iframe 的结果文字显示「Button pressed: Primary」，外层结果不受影响"
+        }
+      ]
+    },
+    {
+      "id": "GEOL-001",
+      "title": "允许定位后显示坐标",
+      "page": "Geo Location",
+      "url": "http://www.uitestingplayground.com/geolocation",
+      "priority": "P1",
+      "category": "功能",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击「Request Location」按钮",
+          "expect": "标签由「Location: Not requested」变为「Requesting...」"
+        },
+        {
+          "desc": "在浏览器定位授权提示中选择允许，并授予一个模拟坐标 37.7749, -122.4194",
+          "expect": "标签显示六位小数坐标「37.774900, -122.419400」"
+        }
+      ]
+    },
+    {
+      "id": "GEOL-002",
+      "title": "拒绝定位后显示 unavailable",
+      "page": "Geo Location",
+      "url": "http://www.uitestingplayground.com/geolocation",
+      "priority": "P2",
+      "category": "负向",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "点击「Request Location」按钮，在浏览器定位授权提示中选择拒绝",
+          "expect": "标签文字变为「unavailable」"
+        }
+      ]
+    },
+    {
+      "id": "CLEA-001",
+      "title": "清空全部 9 个预填字段",
+      "page": "Clear Input",
+      "url": "http://www.uitestingplayground.com/clearinput",
+      "priority": "P0",
+      "category": "功能",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "清空「Input (type=text)」输入框中的预填内容",
+          "expect": "该输入框变为空，状态文字显示的剩余非空字段数减少"
+        },
+        {
+          "desc": "依次清空 Textarea、密码框、email、number、search、url、tel 七个控件",
+          "expect": "这七个控件全部变为空"
+        },
+        {
+          "desc": "清空 Content Editable Div 中的可编辑文字",
+          "expect": "该可编辑区域变为空"
+        },
+        {
+          "desc": "查看页面下方的状态文字",
+          "expect": "状态文字显示「All fields are cleared!」，表示 9 个字段全部清空"
+        }
+      ]
+    },
+    {
+      "id": "CLEA-002",
+      "title": "初始状态下 9 个字段均为非空",
+      "page": "Clear Input",
+      "url": "http://www.uitestingplayground.com/clearinput",
+      "priority": "P1",
+      "category": "功能",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "打开页面，不进行任何操作，查看状态文字",
+          "expect": "状态文字显示「Non-empty fields remaining: 9」"
+        },
+        {
+          "desc": "检查 8 个输入控件和 1 个可编辑区域",
+          "expect": "text 为 Initial Text Value、password 为 MySecretPassword、email 为 user@example.com、number 为 42、search 为 Search query、url 为 https://www.example.com、tel 为 +1 (555) 123-4567，其余两个也都有内容"
+        }
+      ]
+    },
+    {
+      "id": "SCLK-001",
+      "title": "Case 1：页面滚动后点击 Button 1",
+      "page": "Scroll to Click",
+      "url": "http://www.uitestingplayground.com/scrolltoclick",
+      "priority": "P0",
+      "category": "滚动",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "向下滚动页面，直到出现「Button 1」",
+          "expect": "「Button 1」进入视口，可点击"
+        },
+        {
+          "desc": "点击「Button 1」",
+          "expect": "「Button 1」变为绿色并显示「Clicked!」，底部计数变为「Buttons clicked: 1 / 4」"
+        }
+      ]
+    },
+    {
+      "id": "SCLK-002",
+      "title": "Case 2：容器内滚动后点击 Button 2",
+      "page": "Scroll to Click",
+      "url": "http://www.uitestingplayground.com/scrolltoclick",
+      "priority": "P0",
+      "category": "滚动",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "在「↘ Scroll right and down inside this box」的滚动容器内向右、向下滚动，找到「Button 2」",
+          "expect": "「Button 2」在容器内露出并可点击"
+        },
+        {
+          "desc": "点击「Button 2」",
+          "expect": "「Button 2」变为绿色并显示「Clicked!」，计数加 1"
+        }
+      ]
+    },
+    {
+      "id": "SCLK-003",
+      "title": "Case 3：嵌套滚动后点击 Button 3",
+      "page": "Scroll to Click",
+      "url": "http://www.uitestingplayground.com/scrolltoclick",
+      "priority": "P1",
+      "category": "滚动",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "在 Case 3 的外层容器中向下滚动，直到内层小框出现",
+          "expect": "内层滚动框显示出来"
+        },
+        {
+          "desc": "在内层小框中向右滚动，找到「Button 3」并点击",
+          "expect": "「Button 3」变为绿色并显示「Clicked!」，计数加 1"
+        }
+      ]
+    },
+    {
+      "id": "SCLK-004",
+      "title": "Case 4：悬停邮件行后点击 ⚑ Flag",
+      "page": "Scroll to Click",
+      "url": "http://www.uitestingplayground.com/scrolltoclick",
+      "priority": "P1",
+      "category": "交互",
+      "support": "weak",
+      "steps": [
+        {
+          "desc": "把鼠标悬停在「Weekly status report」这一行上",
+          "expect": "该行右侧出现可点击的「⚑ Flag」按钮"
+        },
+        {
+          "desc": "点击出现的「⚑ Flag」按钮",
+          "expect": "「⚑ Flag」按钮变为绿色并显示「Clicked!」，底部「Buttons clicked」计数比上一步增加 1"
+        }
+      ]
+    },
+    {
+      "id": "CSSS-001",
+      "title": "按 ID 与 class 定位按钮",
+      "page": "CSS Selectors",
+      "url": "http://www.uitestingplayground.com/cssselectors",
+      "priority": "P1",
+      "category": "功能",
+      "support": "weak",
+      "steps": [
+        {
+          "desc": "点击 ID Selector 区域的「Primary Button」",
+          "expect": "「Primary Button」被点击，页面无报错"
+        },
+        {
+          "desc": "依次点击 Class Selector 区域的三次按钮「First」「Second」「Third」",
+          "expect": "三个按钮分别被点击，页面无报错，三个按钮互不混淆"
+        }
+      ]
+    },
+    {
+      "id": "CSSS-002",
+      "title": "五种隐藏方式下按钮均不可交互",
+      "page": "CSS Selectors",
+      "url": "http://www.uitestingplayground.com/cssselectors",
+      "priority": "P1",
+      "category": "负向",
+      "support": "weak",
+      "steps": [
+        {
+          "desc": "观察 Visibility Tests 区域",
+          "expect": "只有「I am visible」按钮可见，另外五个按钮（display:none、visibility:hidden、zero-size parent、opacity:0、offscreen）在界面上都看不到"
+        },
+        {
+          "desc": "尝试点击「Hidden via display:none」所在的空白位置",
+          "expect": "点击没有命中隐藏按钮，页面无报错，状态不变"
+        }
+      ]
+    },
+    {
+      "id": "CSSS-003",
+      "title": "穿透三层 Shadow DOM 点击 Level 3 Button",
+      "page": "CSS Selectors",
+      "url": "http://www.uitestingplayground.com/cssselectors",
+      "priority": "P2",
+      "category": "功能",
+      "support": "no",
+      "steps": [
+        {
+          "desc": "穿透 css-outer-component / css-inner-component / css-deep-component 三层 Shadow DOM",
+          "expect": "定位到 Shadow DOM Level 3 区域内的「Level 3 Button」"
+        },
+        {
+          "desc": "点击「Level 3 Button」",
+          "expect": "按钮被点击，页面无报错；随后可在 Level 1 / Level 2 / Level 3 的输入框中分别输入文本，三处内容互不影响"
+        }
+      ]
+    },
+    {
+      "id": "CSSS-004",
+      "title": "按 nth-child 与组合器定位表格和列表元素",
+      "page": "CSS Selectors",
+      "url": "http://www.uitestingplayground.com/cssselectors",
+      "priority": "P2",
+      "category": "功能",
+      "support": "weak",
+      "steps": [
+        {
+          "desc": "在 Nth-child Selectors 区域的表格中找到第 3 行第 2 格",
+          "expect": "单元格文字为「Row 3, Cell 2」"
+        },
+        {
+          "desc": "在 Combinatory Selectors 区域找到带 special 类的列表项",
+          "expect": "该列表项文字为「Item 2 (special)」"
+        }
+      ]
+    },
+    {
+      "id": "SELE-001",
+      "title": "单选下拉按文字选择",
+      "page": "Select",
+      "url": "http://www.uitestingplayground.com/select",
+      "priority": "P0",
+      "category": "功能",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "在「Programming Language (single-select)」下拉框中选择「Python」",
+          "expect": "该控件下方状态显示「Selected: Python (value: python)」"
+        }
+      ]
+    },
+    {
+      "id": "SELE-002",
+      "title": "按 value 选择 Product Version",
+      "page": "Select",
+      "url": "http://www.uitestingplayground.com/select",
+      "priority": "P0",
+      "category": "功能",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "在「Product Version (select by value)」下拉框中选择显示为「Release 2.1」的选项",
+          "expect": "状态显示「Selected: Release 2.1 (value: 2.1)」"
+        }
+      ]
+    },
+    {
+      "id": "SELE-003",
+      "title": "含不间断空格的 City 选项可被选中",
+      "page": "Select",
+      "url": "http://www.uitestingplayground.com/select",
+      "priority": "P1",
+      "category": "功能",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "在「City (contains non-breaking spaces)」下拉框中选择「San Francisco」",
+          "expect": "状态显示「Selected: San Francisco」，说明不间断空格未影响选择"
+        }
+      ]
+    },
+    {
+      "id": "SELE-004",
+      "title": "多选控件增加与取消选择",
+      "page": "Select",
+      "url": "http://www.uitestingplayground.com/select",
+      "priority": "P1",
+      "category": "功能",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "在「Colors (multi-select)」中同时选中「Red」和「Blue」",
+          "expect": "状态显示「Selected: Red, Blue」"
+        },
+        {
+          "desc": "按住 Ctrl 再点击「Red」，取消该选项",
+          "expect": "状态只剩「Selected: Blue」"
+        }
+      ]
+    },
+    {
+      "id": "SELE-005",
+      "title": "Fruits 预选项保持不变并可追加",
+      "page": "Select",
+      "url": "http://www.uitestingplayground.com/select",
+      "priority": "P1",
+      "category": "边界",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "观察「Fruits (multi-select)」的初始选中状态",
+          "expect": "初始已选中 Apple、Cherry、Grape，状态显示「Selected: Apple, Cherry, Grape」"
+        },
+        {
+          "desc": "追加选择「Banana」，但不要取消已有选项",
+          "expect": "状态显示「Selected: Apple, Banana, Cherry, Grape」"
+        }
+      ]
+    },
+    {
+      "id": "SELE-006",
+      "title": "恢复默认占位项后状态回到 none",
+      "page": "Select",
+      "url": "http://www.uitestingplayground.com/select",
+      "priority": "P2",
+      "category": "负向",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "在「Programming Language」中先选择「Java」，再选择「-- Please select --」",
+          "expect": "状态先在「Selected: Java (value: java)」与「Selected: none」之间切换，最终显示「Selected: none」"
+        }
+      ]
+    },
+    {
+      "id": "SELE-007",
+      "title": "多选控件清空全部选择",
+      "page": "Select",
+      "url": "http://www.uitestingplayground.com/select",
+      "priority": "P2",
+      "category": "负向",
+      "support": "yes",
+      "steps": [
+        {
+          "desc": "在「Colors」中选中「Red」和「Blue」，再按住 Ctrl 依次点击两项取消选择",
+          "expect": "状态文字由「Selected: Red, Blue」变回「Selected: none」"
+        }
+      ]
+    }
+  ]
+}
