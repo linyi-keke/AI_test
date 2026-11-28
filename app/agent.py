@@ -52,7 +52,7 @@ def _check_blocked_by_rule(summary, skip_captcha=False):
     return ""
 
 
-async def run_step(page, step, step_dir, human_wait=None):
+async def run_step(page, step, step_dir, human_wait=None, skip_captcha=False):
     """执行一个步骤，返回这一步的完整结果。
 
     结果里既有截图路径，也有每一步动作的记录，还有阻断原因，
@@ -60,6 +60,7 @@ async def run_step(page, step, step_dir, human_wait=None):
 
     human_wait 是可选异步回调：遇到验证码时调用它，等待人工处理。
     返回 True 表示继续，False 表示超时/放弃。
+    skip_captcha 用于同一次运行里已经人工处理过验证码后，后续步骤不再重复暂停。
     """
     step_dir.mkdir(parents=True, exist_ok=True)
 
@@ -83,8 +84,9 @@ async def run_step(page, step, step_dir, human_wait=None):
     blocked_reason = ""
     finished = False
     # 人工完成验证码后，本步骤后续轮次不再重复触发验证码阻断，
-    # 让模型继续完成真正要做的操作
-    captcha_waived = False
+    # 让模型继续完成真正要做的操作。skip_captcha 表示同一次运行里
+    # 前面的步骤已经人工处理过验证码，后续步骤也不应再次暂停
+    captcha_waived = skip_captcha
 
     # 弹窗日志在整个步骤里累计，不再每轮清空。
     # confirm 点确定后可能隔 1 秒才弹 alert，清空会把它吞掉

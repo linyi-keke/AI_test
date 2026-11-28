@@ -66,24 +66,38 @@ async def _execute(state, run_dir, run_id, url, steps):
         )
 
         async def captcha_solved():
-            """人工操作后页面是否已经出现验证成功状态。"""
-            try:
-                text = await page.evaluate(
-                    "() => (document.body && document.body.innerText || '').slice(0, 5000)"
-                )
-            except Exception:
-                return False
+            """人工操作后页面是否已经出现验证成功状态。
+
+            验证码成功提示可能在 iframe 里，所以把各 frame 的可见文字都收一遍。
+            """
+            texts = []
+            for frame in page.frames:
+                try:
+                    texts.append(
+                        await frame.evaluate(
+                            "() => (document.body && document.body.innerText || '').slice(0, 5000)"
+                        )
+                    )
+                except Exception:
+                    continue
+
+            text = "\n".join(texts)
             lowered = text.lower()
             return any(
                 word in text or word.lower() in lowered
                 for word in config.HUMAN_SUCCESS_KEYWORDS
             )
 
+        # 同一次运行里人工处理过一次验证码后，后续步骤不再重复暂停；
+        # 验证码 Demo 页面即使验证通过，正文里也常保留「滑动拼图」等关键词
+        captcha_handled = False
+
         async def handle_human_wait(reason):
             """暂停当前任务，等人工完成验证码。
 
             优先自动检测成功文案；检测不到时，等前端点「完成验证，继续」。
             """
+            nonlocal captcha_handled
             state["waiting_human"] = True
             state["waiting_reason"] = reason
             try:
@@ -98,6 +112,7 @@ async def _execute(state, run_dir, run_id, url, steps):
                 state["waiting_reason"] = ""
 
             if resumed:
+                captcha_handled = True
                 # 人工完成验证后，把 cookies / localStorage 存下来给后续运行复用
                 try:
                     await browser.save_storage_state(page.context)
@@ -120,6 +135,7 @@ async def _execute(state, run_dir, run_id, url, steps):
                     step,
                     run_dir / f"step_{index}",
                     human_wait=handle_human_wait if config.HUMAN_TAKEOVER else None,
+                    skip_captcha=captcha_handled,
                 )
                 result["index"] = index
                 # 前面的步骤失败过，这一步的结果可能受页面状态影响，先标出来
