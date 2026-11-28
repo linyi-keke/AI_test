@@ -45,6 +45,11 @@
     background: #4a6fa5; color: #fff; padding: 11px 32px; font-size: 15px; width: 100%;
   }
   .btn-run:disabled { background: #b8c4d4; cursor: not-allowed; }
+  .btn-resume {
+    background: #b26a00; color: #fff; padding: 8px 16px; font-size: 14px;
+    margin-top: 8px;
+  }
+  .btn-resume:disabled { background: #d8c2a0; cursor: not-allowed; }
   #progress { margin-top: 16px; font-size: 14px; }
   #progress .running { color: #4a6fa5; }
   #progress .err { color: #c62828; white-space: pre-wrap; font-size: 13px; }
@@ -192,8 +197,16 @@ async function poll(runId) {
     }
 
     if (state.status === 'running') {
-      progress.innerHTML = '<span class="running">正在跑第 ' + state.current + '/' + state.total +
-        ' 步：' + escapeHtml(state.current_desc) + '</span>';
+      if (state.waiting_human) {
+        progress.innerHTML =
+          '<span class="running">等待人工完成验证码：' +
+          escapeHtml(state.waiting_reason) + '</span>' +
+          '<div><button class="btn-resume" id="resumeButton" onclick="resumeRun(\'' +
+          runId + '\')">完成验证，继续</button></div>';
+      } else {
+        progress.innerHTML = '<span class="running">正在跑第 ' + state.current + '/' + state.total +
+          ' 步：' + escapeHtml(state.current_desc) + '</span>';
+      }
       await sleep(2000);
       continue;
     }
@@ -215,6 +228,32 @@ async function poll(runId) {
 
 function sleep(milliseconds) {
   return new Promise(function (resolve) { setTimeout(resolve, milliseconds); });
+}
+
+// 人工完成验证码后，通知后台继续
+async function resumeRun(runId) {
+  const button = document.getElementById('resumeButton');
+  if (button) {
+    button.disabled = true;
+    button.textContent = '正在继续…';
+  }
+  try {
+    const response = await fetch('/api/runs/' + runId + '/resume', { method: 'POST' });
+    if (!response.ok) {
+      const data = await response.json();
+      alert(data.detail || '继续失败');
+      if (button) {
+        button.disabled = false;
+        button.textContent = '完成验证，继续';
+      }
+    }
+  } catch (error) {
+    alert('继续失败：' + error.message);
+    if (button) {
+      button.disabled = false;
+      button.textContent = '完成验证，继续';
+    }
+  }
 }
 
 // 服务端返回的文字可能带特殊字符，塞进 html 前先转义

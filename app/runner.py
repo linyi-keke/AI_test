@@ -11,7 +11,7 @@ from datetime import datetime
 
 from playwright.async_api import async_playwright
 
-from app import agent, browser, config, llm, report
+from app import agent, browser, config, human, llm, report
 
 # 所有任务的状态都存在这个字典里，前端靠轮询读它。
 # key 是任务号，value 里记录进度、每个步骤的结果、最终汇总。
@@ -34,7 +34,7 @@ async def run_task(run_id, url, steps):
 
     async with _LOCK:
         try:
-            await _execute(state, run_dir, url, steps)
+            await _execute(state, run_dir, run_id, url, steps)
         except Exception as exc:
             # 任何没预料到的错误都要落到状态里，不能只打日志，否则前端一直转圈。
             # 界面上只显示一句话，完整堆栈打到服务端日志，方便排查
@@ -43,7 +43,7 @@ async def run_task(run_id, url, steps):
             traceback.print_exc()
 
 
-async def _execute(state, run_dir, url, steps):
+async def _execute(state, run_dir, run_id, url, steps):
     """真正干活的部分。"""
     _check_windows_event_loop()
 
@@ -56,12 +56,33 @@ async def _execute(state, run_dir, url, steps):
     failed_before = False
 
     async with async_playwright() as playwright:
+        # 人工接管必须有可见窗口；普通模式仍按 HEADLESS 配置
+        headless = config.HEADLESS and not config.HUMAN_TAKEOVER
         browser_instance, page = await browser.launch(
             playwright,
-            config.HEADLESS,
+            headless,
             config.VIEWPORT_WIDTH,
             config.VIEWPORT_HEIGHT,
         )
+
+        async def handle_human_wait(reason):
+            """暂停当前任务，等前端点击「完成验证，继续」。"""
+            state["waiting_human"] = True
+            state["waiting_reason"] = reason
+            try:
+                resumed = await human.wait(run_id, config.CAPTCHA_WAIT_SECONDS)
+            finally:
+                state["waiting_human"] = False
+                state["waiting_reason"] = ""
+
+            if resumed:
+                # 人工完成验证后，把 cookies / localStorage 存下来给后续运行复用
+                try:
+                    await browser.save_storage_state(page.context)
+                except Exception:
+                    pass
+            return resumed
+
         try:
             await browser.open_url(page, url, config.PAGE_OPEN_TIMEOUT)
             # 留一张进入页面时的初始图，排查问题时有参照
@@ -72,7 +93,12 @@ async def _execute(state, run_dir, url, steps):
                 state["current_desc"] = step.desc
 
                 # 第一步：让模型把这一步操作完
-                result = await agent.run_step(page, step, run_dir / f"step_{index}")
+                result = await agent.run_step(
+                    page,
+                    step,
+                    run_dir / f"step_{index}",
+                    human_wait=handle_human_wait if config.HUMAN_TAKEOVER else None,
+                )
                 result["index"] = index
                 # 前面的步骤失败过，这一步的结果可能受页面状态影响，先标出来
                 result["failed_before"] = failed_before
@@ -122,6 +148,11 @@ async def _execute(state, run_dir, url, steps):
             state["summary"] = summary
             state["status"] = "done"
         finally:
+            if config.HUMAN_TAKEOVER:
+                try:
+                    await browser.save_storage_state(page.context)
+                except Exception:
+                    pass
             await browser_instance.close()
 
 

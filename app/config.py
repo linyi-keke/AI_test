@@ -148,6 +148,14 @@ CAPTCHA_TITLE_KEYWORDS = [
 # 关闭后就不再自动识别验证码页面
 ENABLE_CAPTCHA_CHECK = True
 
+# ---------- 人工接管 ----------
+# 开启后浏览器以有头模式启动；遇到验证码会暂停，等前端点「完成验证，继续」
+HUMAN_TAKEOVER = os.getenv("HUMAN_TAKEOVER", "false").lower() == "true"
+# 人工处理验证码的最长等待时间，单位秒
+CAPTCHA_WAIT_SECONDS = int(os.getenv("CAPTCHA_WAIT_SECONDS", "300"))
+# 人工完成验证后保存的浏览器会话，用来复用 cookies / localStorage
+STORAGE_STATE_PATH = BASE_DIR / ".session" / "storage_state.json"
+
 # ---------- 浏览器弹窗处理 ----------
 # 弹窗必须立刻处理掉，否则页面会被阻塞，后面的操作全做不了。
 # 但无脑点确定会出问题：比如测「点取消后数据保留」，自动点确定就把数据删了。
