@@ -15,6 +15,27 @@ def _check_blocked_by_rule(summary):
     规则判断比让模型判断更稳，也更省钱，所以放在每轮开头先跑一遍。
     返回阻断原因，没异常就返回空字符串。
     """
+    # 人机验证/滑块验证页面：继续点、等、猜都没有意义，
+    # 直接标成环境阻断，省掉 8 轮动作和 120 秒超时。
+    # 这个检查和 ENABLE_KEYWORD_CHECK 独立，避免关掉普通错误词检查时
+    # 把验证码识别也一起关掉
+    if config.ENABLE_CAPTCHA_CHECK:
+        title = summary.get("title") or ""
+        for word in config.CAPTCHA_TITLE_KEYWORDS:
+            if word.lower() in title.lower():
+                return (
+                    f"目标站点要求人机验证（标题命中「{word}」），"
+                    "当前执行器不自动破解验证码，请人工完成或改用测试环境"
+                )
+
+        captcha_text = summary.get("text") or ""
+        for word in config.CAPTCHA_KEYWORDS:
+            if word in captcha_text:
+                return (
+                    f"目标站点要求人机验证（页面命中「{word}」），"
+                    "当前执行器不自动破解验证码，请人工完成或改用测试环境"
+                )
+
     if not config.ENABLE_KEYWORD_CHECK:
         return ""
 
@@ -23,7 +44,7 @@ def _check_blocked_by_rule(summary):
         if word in url:
             return f"页面跳转到了登录地址：{summary['url']}"
 
-    page_text = summary["text"]
+    page_text = summary.get("text") or ""
     for word in config.ERROR_KEYWORDS:
         if word in page_text:
             return f"页面上出现异常提示文字：{word}"
