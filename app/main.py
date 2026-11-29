@@ -74,6 +74,12 @@ async def index():
     return FileResponse(config.STATIC_DIR / "index.html")
 
 
+@app.get("/sandbox")
+async def sandbox():
+    """本地自测沙箱，覆盖执行器现有能力。"""
+    return FileResponse(config.STATIC_DIR / "sandbox.html")
+
+
 # runs 目录要先建出来，不然挂载静态资源会报错
 config.RUNS_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/runs", StaticFiles(directory=config.RUNS_DIR), name="runs")

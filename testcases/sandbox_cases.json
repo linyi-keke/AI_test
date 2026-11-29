@@ -1,0 +1,478 @@
+{
+  "version": 1,
+  "name": "sandbox 全量回归",
+  "base_url": "/sandbox",
+  "note": "url 以 / 开头时按当前站点解析；expect_status 用于批量脚本判断预期结果（pass / blocked）",
+  "cases": [
+    {
+      "id": "CLICK-001",
+      "title": "点击普通按钮，计数加一",
+      "url": "/sandbox",
+      "priority": "P0",
+      "category": "功能",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "点击页面上的「普通按钮」", "expect": "普通按钮旁边的状态文字变为「点击次数：1」" }
+      ]
+    },
+    {
+      "id": "CLICK-002",
+      "title": "点击父层监听的按钮",
+      "url": "/sandbox",
+      "priority": "P1",
+      "category": "功能",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "点击「父层监听按钮」", "expect": "状态文字变为「父层按钮点击：1」" }
+      ]
+    },
+    {
+      "id": "CLICK-003",
+      "title": "按文字点击 div 按钮",
+      "url": "/sandbox",
+      "priority": "P1",
+      "category": "功能",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "点击页面上的「提交订单」文字按钮（它是 div，不是标准 button）", "expect": "状态文字变为「提交次数：1」" }
+      ]
+    },
+    {
+      "id": "CLICK-004",
+      "title": "按文字点击 span 按钮",
+      "url": "/sandbox",
+      "priority": "P1",
+      "category": "功能",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "点击页面上的「查看更多」文字按钮", "expect": "状态文字变为「查看次数：1」" }
+      ]
+    },
+    {
+      "id": "CLICK-005",
+      "title": "点击长页面底部的按钮",
+      "url": "/sandbox",
+      "priority": "P1",
+      "category": "导航",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "点击「长页面目标区」里的「底部按钮」", "expect": "状态文字变为「底部按钮：已点击」" }
+      ]
+    },
+    {
+      "id": "TYPE-001",
+      "title": "文本框输入中文",
+      "url": "/sandbox",
+      "priority": "P0",
+      "category": "功能",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "在「请输入昵称」输入框中输入「张三」", "expect": "状态文字变为「输入内容：张三」" }
+      ]
+    },
+    {
+      "id": "TYPE-002",
+      "title": "预填内容会被清空后重输",
+      "url": "/sandbox",
+      "priority": "P1",
+      "category": "功能",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "把预填了「初始值」的输入框内容改成「新的昵称」", "expect": "状态文字变为「当前内容：新的昵称」，不再保留「初始值」" }
+      ]
+    },
+    {
+      "id": "TYPE-003",
+      "title": "多行备注输入",
+      "url": "/sandbox",
+      "priority": "P1",
+      "category": "功能",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "在「备注，可换行」文本框中输入两行内容：第一行「第一行内容」，第二行「第二行内容」", "expect": "状态文字显示「备注内容：第一行内容 第二行内容」" }
+      ]
+    },
+    {
+      "id": "TYPE-004",
+      "title": "contenteditable 富文本输入",
+      "url": "/sandbox",
+      "priority": "P1",
+      "category": "功能",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "点击空白富文本区域并输入「富文本测试」", "expect": "状态文字变为「富文本内容：富文本测试」" }
+      ]
+    },
+    {
+      "id": "SELECT-001",
+      "title": "下拉框按文字选择",
+      "url": "/sandbox",
+      "priority": "P0",
+      "category": "功能",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "在水果下拉框中选择「Grape」", "expect": "状态文字变为「已选择：Grape」" }
+      ]
+    },
+    {
+      "id": "SELECT-002",
+      "title": "下拉框选择中文选项",
+      "url": "/sandbox",
+      "priority": "P1",
+      "category": "功能",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "在城市下拉框中选择「上海」", "expect": "状态文字变为「已选择值：sh」" }
+      ]
+    },
+    {
+      "id": "SELECT-003",
+      "title": "下拉选项包含不间断空格",
+      "url": "/sandbox",
+      "priority": "P2",
+      "category": "边界",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "在带不间断空格的「New York」下拉框中选择「New York」", "expect": "状态文字变为「已选择：New York」" }
+      ]
+    },
+    {
+      "id": "SELECT-004",
+      "title": "多选下拉框中选中一项",
+      "url": "/sandbox",
+      "priority": "P2",
+      "category": "边界",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "在多选下拉框中选中 阅读", "expect": "状态文字变为「已选择 1 项」" }
+      ]
+    },
+    {
+      "id": "HOVER-001",
+      "title": "悬停展开菜单",
+      "url": "/sandbox",
+      "priority": "P0",
+      "category": "交互",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "把鼠标移到 悬停查看菜单 上", "expect": "展开「设置」「退出」菜单，状态文字变为「悬停菜单：已展开」" }
+      ]
+    },
+    {
+      "id": "HOVER-002",
+      "title": "悬停时元素被整个替换仍能触发",
+      "url": "/sandbox",
+      "priority": "P1",
+      "category": "交互",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "把鼠标移到 悬停替换测试 上", "expect": "该元素变成「已替换的悬停区」，状态文字变为「悬停替换：已触发」" }
+      ]
+    },
+    {
+      "id": "DRAG-001",
+      "title": "拖动滑块向右移动",
+      "url": "/sandbox",
+      "priority": "P0",
+      "category": "交互",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "按住圆形滑块向右拖动约 120 像素后松开", "expect": "状态文字「滑块位置：」后面的数字大于等于 100" }
+      ]
+    },
+    {
+      "id": "DRAG-002",
+      "title": "把卡片拖到虚线放置区",
+      "url": "/sandbox",
+      "priority": "P1",
+      "category": "交互",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "按住「拖拽卡片」拖到虚线方框「把卡片拖到这里」内松开", "expect": "状态文字变为「拖放结果：已放入」" }
+      ]
+    },
+    {
+      "id": "CLICKWHEN-001",
+      "title": "进度条到 75 时立即点停止",
+      "url": "/sandbox",
+      "priority": "P0",
+      "category": "等待",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "点击 开始 按钮让 进度条 开始增长", "expect": "状态文字显示「进行中」，进度值大于 0" },
+        { "desc": "当进度条数值到 75 时立即点击「停止」", "expect": "进度值停在 75 到 80 之间，状态变为「已停止」" }
+      ]
+    },
+    {
+      "id": "CLICKWHEN-002",
+      "title": "倒计时到 0 时领取奖励",
+      "url": "/sandbox",
+      "priority": "P1",
+      "category": "等待",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "点击 开始倒计时 按钮", "expect": "状态文字变为「倒计时状态：进行中」" },
+        { "desc": "当倒计时到 0 时点击「领取奖励」", "expect": "状态文字变为「领取状态：已领取」" }
+      ]
+    },
+    {
+      "id": "WAIT-001",
+      "title": "等待延迟出现的内容",
+      "url": "/sandbox",
+      "priority": "P1",
+      "category": "等待",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "点击 显示延迟内容 按钮并等待内容出现", "expect": "状态文字最终变为「延迟内容：延迟内容已出现」" }
+      ]
+    },
+    {
+      "id": "WAIT-002",
+      "title": "白屏两秒后才渲染的页面",
+      "url": "/sandbox?scene=delayed",
+      "priority": "P1",
+      "category": "稳定性",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "打开页面后等待内容加载完成", "expect": "页面最终出现「延迟内容已出现」" }
+      ]
+    },
+    {
+      "id": "PRESS-001",
+      "title": "输入后按回车提交",
+      "url": "/sandbox",
+      "priority": "P0",
+      "category": "功能",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "在「输入关键词后按回车」搜索框里输入「测试关键词」后按回车", "expect": "状态文字变为「已提交关键词：测试关键词」" }
+      ]
+    },
+    {
+      "id": "SCROLL-001",
+      "title": "鼠标滚轮向下滚动",
+      "url": "/sandbox",
+      "priority": "P1",
+      "category": "功能",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "把页面向下滚动约 600 像素", "expect": "状态文字「当前滚动距离：」的数值大于 400px" }
+      ]
+    },
+    {
+      "id": "SCROLLTO-001",
+      "title": "滚动到目标区但不点击",
+      "url": "/sandbox",
+      "priority": "P1",
+      "category": "边界",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "滚动到页面底部的「长页面目标区」，不要点击任何按钮", "expect": "「长页面目标区」出现在画面中，且「底部按钮：未点击」保持不变" }
+      ]
+    },
+    {
+      "id": "DIALOG-001",
+      "title": "alert 弹窗被记录并确认",
+      "url": "/sandbox",
+      "priority": "P0",
+      "category": "交互",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "点击「弹出 alert」并确认弹窗", "expect": "状态文字变为「最近弹窗：alert 已确认」" }
+      ]
+    },
+    {
+      "id": "DIALOG-002",
+      "title": "confirm 弹窗点确定删除数据",
+      "url": "/sandbox",
+      "priority": "P0",
+      "category": "交互",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "点击「删除记录」，在确认弹窗里点确定", "expect": "状态文字变为「记录状态：已删除」" }
+      ]
+    },
+    {
+      "id": "DIALOG-003",
+      "title": "confirm 弹窗点取消保留数据",
+      "url": "/sandbox",
+      "priority": "P0",
+      "category": "交互",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "点击「删除记录」，在确认弹窗里点取消", "expect": "状态文字变为「记录状态：仍保留」" }
+      ]
+    },
+    {
+      "id": "DIALOG-004",
+      "title": "prompt 弹窗被确认",
+      "url": "/sandbox",
+      "priority": "P1",
+      "category": "交互",
+      "support": "weak",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "点击「重命名」并在 prompt 弹窗里点确定", "expect": "状态文字变为「名称：（空）」" }
+      ]
+    },
+    {
+      "id": "DIALOG-005",
+      "title": "链式弹窗 confirm 后延迟 alert",
+      "url": "/sandbox",
+      "priority": "P1",
+      "category": "稳定性",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "点击「链式弹窗」并在第一个确认框点确定", "expect": "约 1 秒后再弹出一个 alert「第二步：操作完成」，最终状态文字变为「链式弹窗：已完成」" }
+      ]
+    },
+    {
+      "id": "TAB-001",
+      "title": "点击链接打开新标签页",
+      "url": "/sandbox",
+      "priority": "P1",
+      "category": "导航",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "点击「打开新标签页」链接", "expect": "打开一个新标签页，页面标题为「新标签页内容」，原页面状态文字变为「新标签页：已点击」" }
+      ]
+    },
+    {
+      "id": "DYNAMIC-001",
+      "title": "动态页面中点击稳定按钮",
+      "url": "/sandbox?scene=dynamic",
+      "priority": "P1",
+      "category": "稳定性",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "点击页面上的「稳定按钮」", "expect": "状态文字变为「稳定按钮点击：1」" }
+      ]
+    },
+    {
+      "id": "DYNAMIC-002",
+      "title": "元素频繁增删时仍能点击",
+      "url": "/sandbox",
+      "priority": "P1",
+      "category": "稳定性",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "在「动态内容」区域点击「稳定按钮」", "expect": "状态文字变为「稳定按钮点击：1」" }
+      ]
+    },
+    {
+      "id": "VISUAL-001",
+      "title": "聚焦输入框出现蓝色光晕",
+      "url": "/sandbox",
+      "priority": "P1",
+      "category": "视觉",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "点击「点这里出现蓝色光晕」输入框", "expect": "输入框外圈出现蓝色光晕，状态文字变为「聚焦状态：已聚焦」" }
+      ]
+    },
+    {
+      "id": "VISUAL-002",
+      "title": "悬停时按钮背景变色",
+      "url": "/sandbox",
+      "priority": "P1",
+      "category": "视觉",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "把鼠标移到 悬停变色按钮 上", "expect": "按钮背景变深，状态文字变为「悬停次数：1　背景色：已变深」" }
+      ]
+    },
+    {
+      "id": "VISUAL-003",
+      "title": "悬停时按钮轻微上移",
+      "url": "/sandbox",
+      "priority": "P2",
+      "category": "视觉",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "把鼠标移到 轻微位移按钮 上", "expect": "状态文字变为「位移悬停次数：1　上移：4px」，说明悬停上移已生效" }
+      ]
+    },
+    {
+      "id": "CANVAS-001",
+      "title": "canvas 绘制的进度条随点击变化",
+      "url": "/sandbox",
+      "priority": "P1",
+      "category": "视觉",
+      "support": "yes",
+      "expect_status": "pass",
+      "steps": [
+        { "desc": "点击「画布加 10」", "expect": "画布上的进度条变长，状态文字变为「画布数值：60」" }
+      ]
+    },
+    {
+      "id": "BLOCK-001",
+      "title": "错误关键词页面被识别为阻断",
+      "url": "/sandbox?scene=error",
+      "priority": "P0",
+      "category": "容错",
+      "support": "yes",
+      "expect_status": "blocked",
+      "steps": [
+        { "desc": "打开页面并确认页面正常展示", "expect": "页面正常展示，没有「系统繁忙」等异常提示" }
+      ]
+    },
+    {
+      "id": "BLOCK-002",
+      "title": "跳转登录页被识别为阻断",
+      "url": "/sandbox?scene=login",
+      "priority": "P1",
+      "category": "容错",
+      "support": "yes",
+      "expect_status": "blocked",
+      "steps": [
+        { "desc": "打开页面并确认页面正常展示", "expect": "页面正常展示，没有被跳转到登录页" }
+      ]
+    },
+    {
+      "id": "BLOCK-003",
+      "title": "验证码页面被识别为阻断并保留截图",
+      "url": "/sandbox?scene=captcha",
+      "priority": "P0",
+      "category": "容错",
+      "support": "yes",
+      "expect_status": "blocked",
+      "steps": [
+        { "desc": "打开页面并确认可以正常操作", "expect": "页面正常展示，没有出现「安全验证」或滑块验证" }
+      ]
+    }
+  ]
+}

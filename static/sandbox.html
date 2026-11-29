@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>AI_test Sandbox</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px 24px 80px;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f7f8fa; color: #222; line-height: 1.55;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  .sub { color: #777; font-size: 13px; margin: 0 0 12px; }
+  .scene-nav { font-size: 13px; color: #666; margin-bottom: 20px; }
+  .scene-nav a { color: #4a6fa5; margin-right: 10px; }
+  .card {
+    background: #fff; border-radius: 10px; padding: 18px 22px; margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  }
+  h2 { font-size: 16px; margin: 0 0 4px; }
+  h2 .tip { font-weight: 400; font-size: 12px; color: #999; margin-left: 8px; }
+  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 12px 0 0; }
+  .state { font-size: 13px; color: #0a7d32; background: #f1f8f2; border-radius: 4px; padding: 3px 8px; }
+  button {
+    padding: 7px 14px; font-size: 13px; border: 1px solid #d5dbe5; border-radius: 6px;
+    background: #fff; cursor: pointer; font-family: inherit;
+  }
+  button:hover { background: #f2f5fa; }
+  button:disabled { color: #aaa; cursor: not-allowed; }
+  input[type="text"], textarea {
+    padding: 7px 10px; font-size: 13px; border: 1px solid #d5dbe5; border-radius: 6px;
+    font-family: inherit; outline: none; width: 240px;
+  }
+  textarea { width: 320px; height: 64px; resize: vertical; }
+  input:focus, textarea:focus { border-color: #4a6fa5; }
+  .fake-btn {
+    display: inline-block; padding: 7px 14px; font-size: 13px; border: 1px solid #d5dbe5;
+    border-radius: 6px; background: #fafbfd; cursor: pointer; user-select: none;
+  }
+  .hint { color: #888; font-size: 12px; }
+  .hover-host { position: relative; display: inline-block; padding: 7px 14px; border: 1px dashed #b9c4d4;
+                border-radius: 6px; cursor: pointer; }
+  .hover-menu { position: absolute; top: 100%; left: 0; background: #fff; border: 1px solid #dde3ec;
+                border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,.08); min-width: 120px;
+                pointer-events: none; }
+  .hover-menu div { padding: 6px 12px; font-size: 13px; }
+  .track { position: relative; width: 320px; height: 26px; background: #eef2f8; border-radius: 13px; }
+  .handle { position: absolute; top: 1px; left: 0; width: 24px; height: 24px; border-radius: 50%;
+            background: #4a6fa5; cursor: grab; }
+  .drop-zone { width: 220px; height: 90px; border: 2px dashed #b9c4d4; border-radius: 8px;
+               display: flex; align-items: center; justify-content: center; color: #999; font-size: 13px; }
+  .drag-card { display: inline-block; padding: 8px 14px; background: #eef2f8; border: 1px solid #c9d4e4;
+               border-radius: 6px; cursor: grab; user-select: none; }
+  .bar { width: 320px; height: 18px; background: #eef2f8; border-radius: 9px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: #4a6fa5; }
+  .spacer { height: 1200px; }
+  .glow:focus { box-shadow: 0 0 0 3px rgba(74,111,165,.35); border-color: #4a6fa5; }
+  #btn-color { transition: background .2s; }
+  #btn-color:hover { background: #dbe5f5; }
+  #btn-move { transition: transform .2s; }
+  #btn-move:hover { transform: translateY(-4px); }
+  ul.dyn { margin: 8px 0 0; padding-left: 20px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap" id="main-root">
+  <h1>AI_test Sandbox</h1>
+  <p class="sub">本地自测页：每个操作都会更新旁边的「状态文本」，可直接作为断言证据。所有按钮都是 <code>type="button"</code>，不会误提交表单。</p>
+  <div class="scene-nav">
+    场景：
+    <a href="/sandbox">主场景</a>
+    <a href="/sandbox?scene=captcha">验证码页</a>
+    <a href="/sandbox?scene=error">错误页</a>
+    <a href="/sandbox?scene=login">登录跳转</a>
+    <a href="/sandbox?scene=delayed">延迟渲染</a>
+    <a href="/sandbox?scene=dynamic">动态页面</a>
+    <a href="/sandbox?scene=tab">新标签页</a>
+  </div>
+
+  <section class="card">
+    <h2>1. 点击 <span class="tip">普通 / 父层监听 / 被遮挡 / div 与 span 文字按钮</span></h2>
+    <div class="row">
+      <button type="button" id="btn-normal">普通按钮</button>
+      <span class="state" id="state-click">点击次数：0</span>
+    </div>
+    <div class="row" id="delegate-wrap">
+      <button type="button" id="btn-delegate">父层监听按钮</button>
+      <span class="state" id="state-delegate">父层按钮点击：0</span>
+    </div>
+    <div class="row">
+      <div class="fake-btn" id="btn-divtext">提交订单</div>
+      <span class="state" id="state-divtext">提交次数：0</span>
+      <span class="hint">div 文字按钮（没有 role，不在元素列表里）</span>
+    </div>
+    <div class="row">
+      <span class="fake-btn" id="btn-spantext">查看更多</span>
+      <span class="state" id="state-spantext">查看次数：0</span>
+      <span class="hint">span 文字按钮</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2. 输入 <span class="tip">文本框 / 预填清空 / 多行 / contenteditable / 特殊字符</span></h2>
+    <div class="row">
+      <input type="text" id="input-name" placeholder="请输入昵称">
+      <span class="state" id="state-name">输入内容：（空）</span>
+    </div>
+    <div class="row">
+      <input type="text" id="input-prefill" value="初始值">
+      <span class="state" id="state-prefill">当前内容：初始值</span>
+      <span class="hint">预填了「初始值」，用于验证输入前会先清空</span>
+    </div>
+    <div class="row">
+      <textarea id="input-note" placeholder="备注，可换行"></textarea>
+      <span class="state" id="state-note">备注内容：（空）</span>
+    </div>
+    <div class="row">
+      <div id="input-rich" contenteditable="true" style="min-width:240px;min-height:34px;border:1px solid #d5dbe5;border-radius:6px;padding:7px 10px;font-size:13px;"></div>
+      <span class="state" id="state-rich">富文本内容：（空）</span>
+    </div>
+    <div class="row">
+      <input type="text" id="input-special" placeholder="可输入标点与符号">
+      <span class="state" id="state-special">特殊字符内容：（空）</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>3. 下拉选择 <span class="tip">按文字 / 按 value / 不换行空格选项 / 多选</span></h2>
+    <div class="row">
+      <select id="select-fruit">
+        <option value="">请选择水果</option>
+        <option value="apple">Apple</option>
+        <option value="banana">Banana</option>
+        <option value="grape">Grape</option>
+        <option value="watermelon">西瓜</option>
+      </select>
+      <span class="state" id="state-fruit">已选择：未选择</span>
+    </div>
+    <div class="row">
+      <select id="select-city">
+        <option value="">请选择城市</option>
+        <option value="bj">北京</option>
+        <option value="sh">上海</option>
+        <option value="gz">广州</option>
+      </select>
+      <span class="state" id="state-city">已选择值：无</span>
+      <span class="hint">选项文字是中文，value 是拼音缩写</span>
+    </div>
+    <div class="row">
+      <select id="select-space">
+        <option value="">请选择城市</option>
+        <option value="ny">New&nbsp;York</option>
+        <option value="la">Los Angeles</option>
+      </select>
+      <span class="state" id="state-space">已选择：无</span>
+      <span class="hint">选项文字中间是不间断空格</span>
+    </div>
+    <div class="row">
+      <select id="select-multi" multiple size="4">
+        <option value="read">阅读</option>
+        <option value="run">跑步</option>
+        <option value="music">音乐</option>
+      </select>
+      <span class="state" id="state-multi">已选择 0 项</span>
+      <span class="hint">多选：当前执行器一次只处理一个选项</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>4. 鼠标与拖拽 <span class="tip">悬停展开 / 悬停替换 / 拖动滑块 / 拖放卡片</span></h2>
+    <div class="row">
+      <span class="hover-host" id="hover-host" role="button" tabindex="0">悬停查看菜单
+        <span class="hover-menu" id="hover-menu" hidden>
+          <div>设置</div>
+          <div>退出</div>
+        </span>
+      </span>
+      <span class="state" id="state-hover">悬停菜单：未展开</span>
+    </div>
+    <div class="row">
+      <span class="fake-btn" id="hover-replace" role="button" tabindex="0">悬停替换测试</span>
+      <span class="state" id="state-hover-replace">悬停替换：未触发</span>
+      <span class="hint">鼠标移上去时这个元素会被整个替换掉</span>
+    </div>
+    <div class="row">
+      <div class="track" id="drag-track">
+        <div class="handle" id="drag-handle" role="slider" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" tabindex="0"></div>
+      </div>
+      <span class="state" id="state-drag">滑块位置：0</span>
+    </div>
+    <div class="row" style="align-items:flex-start;">
+      <div class="drag-card" id="drag-card" role="button">拖拽卡片</div>
+      <div class="drop-zone" id="drop-zone">把卡片拖到这里</div>
+      <span class="state" id="state-drop">拖放结果：未放入</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>5. 进度条、倒计时与延迟内容 <span class="tip">click_when 的数值监控</span></h2>
+    <div class="row">
+      <div class="bar" id="progress-bar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+      <button type="button" id="btn-progress-start">开始</button>
+      <button type="button" id="btn-progress-stop">停止</button>
+      <span class="state" id="state-progress">进度值：0　状态：已停止</span>
+    </div>
+    <div class="row">
+      <span id="countdown" role="progressbar" aria-valuenow="10" style="font-size:15px;font-weight:600;min-width:80px;">倒计时：10</span>
+      <button type="button" id="btn-countdown-start">开始倒计时</button>
+      <button type="button" id="btn-claim">领取奖励</button>
+      <span class="state" id="state-claim">领取状态：未领取</span>
+      <span class="state" id="state-countdown">倒计时状态：未开始</span>
+    </div>
+    <div class="row">
+      <span class="state" id="state-delayed">延迟内容：未出现</span>
+      <button type="button" id="btn-delayed">显示延迟内容</button>
+      <span class="hint">点击后 3 秒才出现</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>6. 键盘与滚动 <span class="tip">回车提交 / 滚动 / 长页面定位</span></h2>
+    <div class="row">
+      <input type="text" id="input-search" placeholder="输入关键词后按回车">
+      <span class="state" id="state-search">已提交关键词：无</span>
+    </div>
+    <div class="row">
+      <span class="state" id="scroll-status">当前滚动距离：0px</span>
+      <span class="hint">往下滚动页面，这个数字会实时变化</span>
+    </div>
+  </section>
+
+  <div class="spacer" aria-hidden="true"></div>
+
+  <section class="card" id="long-target">
+    <h2>7. 长页面目标区 <span class="tip">自动定位视图 / scroll_to 不点击</span></h2>
+    <p class="hint">这一节在页面很靠下的位置。测试「滚动到这里但不点击」时，底部按钮的状态应该保持不变。</p>
+    <div class="row">
+      <button type="button" id="btn-bottom">底部按钮</button>
+      <span class="state" id="state-bottom">底部按钮：未点击</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>8. 浏览器弹窗 <span class="tip">alert / confirm / prompt / 链式</span></h2>
+    <div class="row">
+      <button type="button" id="btn-alert">弹出 alert</button>
+      <span class="state" id="state-alert">最近弹窗：无</span>
+    </div>
+    <div class="row">
+      <button type="button" id="btn-delete">删除记录</button>
+      <span class="state" id="state-record">记录状态：未操作</span>
+      <span class="hint">确认=已删除，取消=仍保留</span>
+    </div>
+    <div class="row">
+      <button type="button" id="btn-rename">重命名</button>
+      <span class="state" id="state-name-prompt">名称：未操作</span>
+      <span class="hint">prompt 默认值是「默认名称」</span>
+    </div>
+    <div class="row">
+      <button type="button" id="btn-chain">链式弹窗</button>
+      <span class="state" id="state-chain">链式弹窗：未触发</span>
+      <span class="hint">confirm 点确定后，约 1 秒再弹一个 alert</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>9. 新标签页 <span class="tip">target=_blank</span></h2>
+    <div class="row">
+      <a href="/sandbox?scene=tab" target="_blank" id="link-newtab">打开新标签页</a>
+      <span class="state" id="state-newtab">新标签页：未点击</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>10. 动态内容 <span class="tip">列表重渲染 / 元素频繁增删</span></h2>
+    <div class="row">
+      <span class="state" id="state-dynamic">动态列表版本：0</span>
+      <button type="button" id="btn-dynamic-stable">稳定按钮</button>
+      <span class="state" id="state-dynamic-click">稳定按钮点击：0</span>
+    </div>
+    <ul class="dyn" id="dynamic-list"></ul>
+    <div class="row" id="dynamic-buttons"></div>
+    <p class="hint">列表每秒重建，下面的按钮每 700 毫秒增删一次，用来验证读取页面时不会因为 DOM 变化出错。</p>
+  </section>
+
+  <section class="card">
+    <h2>11. 视觉细节 <span class="tip">聚焦光晕 / 悬停变色 / 轻微位移</span></h2>
+    <div class="row">
+      <input type="text" id="focus-input" class="glow" placeholder="点这里出现蓝色光晕">
+      <span class="state" id="state-focus">聚焦状态：未聚焦</span>
+    </div>
+    <div class="row">
+      <button type="button" id="btn-color">悬停变色按钮</button>
+      <span class="state" id="state-color">悬停次数：0</span>
+    </div>
+    <div class="row">
+      <button type="button" id="btn-move">轻微位移按钮</button>
+      <span class="state" id="state-move">位移悬停次数：0</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>12. Canvas 绘图 <span class="tip">截图能拍到画布内容</span></h2>
+    <div class="row">
+      <canvas id="canvas-meter" width="320" height="90" style="border:1px solid #e3e3e3;border-radius:6px;background:#fff;"></canvas>
+      <button type="button" id="btn-canvas">画布加 10</button>
+      <span class="state" id="state-canvas">画布数值：50</span>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var scene = params.get('scene') || 'main';
+
+  function setState(id, text) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = text;
+  }
+
+  // ---------------- 子场景：验证码 / 错误 / 登录 / 延迟 / 动态 / 新标签页 ----------------
+  function renderScene(name) {
+    var body = document.body;
+
+    if (name === 'captcha') {
+      document.title = '安全验证';
+      body.innerHTML =
+        '<div style="min-height:100vh;background:#8a8f98;display:flex;align-items:center;justify-content:center;">' +
+        '<div style="width:380px;background:#fff;border-radius:10px;padding:18px 22px;">' +
+        '<div style="font-size:15px;font-weight:600;margin-bottom:12px;">百度安全验证</div>' +
+        '<canvas id="captcha-canvas" width="330" height="200" style="display:block;border-radius:6px;"></canvas>' +
+        '<div style="margin-top:12px;background:#eef2f8;border-radius:6px;height:40px;display:flex;align-items:center;padding-left:12px;color:#8a94a6;font-size:13px;">拖动滑块匹配曲线</div>' +
+        '<div style="margin-top:12px;color:#8a94a6;font-size:13px;">刷新　反馈</div>' +
+        '<p style="font-size:12px;color:#999;margin-top:10px;">请完成安全验证，拖动滑块匹配曲线</p>' +
+        '</div></div>';
+      var canvas = document.getElementById('captcha-canvas');
+      if (canvas && canvas.getContext) {
+        var ctx = canvas.getContext('2d');
+        var grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        grad.addColorStop(0, '#1f3552');
+        grad.addColorStop(0.5, '#8a5a44');
+        grad.addColorStop(1, '#f0c987');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = 'rgba(255,255,255,.75)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(20, 170);
+        ctx.bezierCurveTo(90, 40, 190, 190, 300, 60);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.18)';
+        ctx.fillRect(0, 0, canvas.width, 30);
+      }
+      return;
+    }
+
+    if (name === 'error') {
+      document.title = '系统繁忙';
+      body.innerHTML =
+        '<div style="padding:80px;font-family:sans-serif;">' +
+        '<h1 style="font-size:22px;">系统繁忙，请稍后再试</h1>' +
+        '<p style="color:#888;">（sandbox 错误页，用于验证错误关键词阻断）</p></div>';
+      return;
+    }
+
+    if (name === 'login') {
+      document.title = '跳转登录页';
+      location.replace('/sandbox?scene=login-page');
+      return;
+    }
+
+    if (name === 'login-page') {
+      document.title = '用户登录';
+      body.innerHTML =
+        '<div style="padding:80px;font-family:sans-serif;">' +
+        '<h1 style="font-size:22px;">请登录</h1>' +
+        '<p><input type="text" placeholder="用户名" style="padding:6px 10px;"></p>' +
+        '<p><input type="password" placeholder="密码" style="padding:6px 10px;"></p>' +
+        '<button type="button">登录</button></div>';
+      return;
+    }
+
+    if (name === 'delayed') {
+      document.title = '延迟渲染测试';
+      body.innerHTML = '<div id="delayed-root" style="padding:60px;font-family:sans-serif;"></div>';
+      setTimeout(function () {
+        var root = document.getElementById('delayed-root');
+        if (root) {
+          root.innerHTML = '<h1 style="font-size:22px;">延迟渲染完成</h1>' +
+                           '<p>延迟内容已出现</p>';
+        }
+      }, 2000);
+      return;
+    }
+
+    if (name === 'dynamic') {
+      document.title = '动态页面';
+      body.innerHTML =
+        '<div style="padding:40px;font-family:sans-serif;">' +
+        '<h1 style="font-size:22px;">动态页面</h1>' +
+        '<p class="state" id="scene-version" style="display:inline-block;">动态列表版本：0</p>' +
+        '<button type="button" id="scene-stable" style="margin-left:12px;">稳定按钮</button>' +
+        '<span id="scene-click" style="margin-left:12px;color:#0a7d32;font-size:13px;">稳定按钮点击：0</span>' +
+        '<ul id="scene-list" style="font-size:13px;"></ul>' +
+        '<div id="scene-buttons" style="margin-top:12px;"></div></div>';
+      startDynamicPage();
+      return;
+    }
+
+    if (name === 'tab') {
+      document.title = '新标签页内容';
+      body.innerHTML =
+        '<div style="padding:60px;font-family:sans-serif;">' +
+        '<h1 style="font-size:22px;">新标签页内容</h1>' +
+        '<p>这是在新标签页里打开的页面，用于验证新页面识别与截图。</p></div>';
+      return;
+    }
+
+    // 未知场景，退回主页面
+    location.replace('/sandbox');
+  }
+
+  function startDynamicPage() {
+    var version = 0;
+    var clicks = 0;
+    var labels = ['条目 A', '条目 B', '条目 C', '条目 D', '条目 E'];
+    setInterval(function () {
+      version += 1;
+      var list = document.getElementById('scene-list');
+      if (list) {
+        list.innerHTML = labels.map(function (name, index) {
+          return '<li>' + name + '（第 ' + version + ' 版）</li>';
+        }).join('');
+      }
+      var v = document.getElementById('scene-version');
+      if (v) v.textContent = '动态列表版本：' + version;
+    }, 1000);
+
+    var counter = 0;
+    setInterval(function () {
+      var box = document.getElementById('scene-buttons');
+      if (!box) return;
+      counter += 1;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = '动态按钮 ' + counter;
+      box.appendChild(b);
+      while (box.children.length > 3) box.removeChild(box.firstChild);
+    }, 700);
+
+    var stable = document.getElementById('scene-stable');
+    if (stable) {
+      stable.addEventListener('click', function () {
+        clicks += 1;
+        var el = document.getElementById('scene-click');
+        if (el) el.textContent = '稳定按钮点击：' + clicks;
+      });
+    }
+  }
+
+  // ---------------- 主场景交互 ----------------
+  function wireMain() {
+    // 1. 点击
+    var clicks = 0;
+    document.getElementById('btn-normal').addEventListener('click', function () {
+      clicks += 1;
+      setState('state-click', '点击次数：' + clicks);
+    });
+
+    var delegateClicks = 0;
+    document.getElementById('delegate-wrap').addEventListener('click', function (event) {
+      if (event.target && event.target.id === 'btn-delegate') {
+        delegateClicks += 1;
+        setState('state-delegate', '父层按钮点击：' + delegateClicks);
+      }
+    });
+
+    var divClicks = 0;
+    document.getElementById('btn-divtext').addEventListener('click', function () {
+      divClicks += 1;
+      setState('state-divtext', '提交次数：' + divClicks);
+    });
+
+    var spanClicks = 0;
+    document.getElementById('btn-spantext').addEventListener('click', function () {
+      spanClicks += 1;
+      setState('state-spantext', '查看次数：' + spanClicks);
+    });
+
+    // 2. 输入
+    var nameInput = document.getElementById('input-name');
+    nameInput.addEventListener('input', function () {
+      setState('state-name', '输入内容：' + (nameInput.value || '（空）'));
+    });
+
+    var prefill = document.getElementById('input-prefill');
+    prefill.addEventListener('input', function () {
+      setState('state-prefill', '当前内容：' + (prefill.value || '（空）'));
+    });
+
+    var note = document.getElementById('input-note');
+    note.addEventListener('input', function () {
+      setState('state-note', '备注内容：' + (note.value || '（空）'));
+    });
+
+    var rich = document.getElementById('input-rich');
+    rich.addEventListener('input', function () {
+      setState('state-rich', '富文本内容：' + (rich.innerText.trim() || '（空）'));
+    });
+
+    var special = document.getElementById('input-special');
+    special.addEventListener('input', function () {
+      setState('state-special', '特殊字符内容：' + (special.value || '（空）'));
+    });
+
+    // 3. 下拉
+    var fruit = document.getElementById('select-fruit');
+    fruit.addEventListener('change', function () {
+      var text = fruit.options[fruit.selectedIndex].text;
+      setState('state-fruit', '已选择：' + (fruit.value ? text : '未选择'));
+    });
+
+    var city = document.getElementById('select-city');
+    city.addEventListener('change', function () {
+      setState('state-city', '已选择值：' + (city.value || '无'));
+    });
+
+    var space = document.getElementById('select-space');
+    space.addEventListener('change', function () {
+      var text = space.options[space.selectedIndex].text.replace(/\u00a0/g, ' ');
+      setState('state-space', '已选择：' + (space.value ? text : '无'));
+    });
+
+    var multi = document.getElementById('select-multi');
+    multi.addEventListener('change', function () {
+      setState('state-multi', '已选择 ' + multi.selectedOptions.length + ' 项');
+    });
+
+    // 4. 悬停
+    var hoverHost = document.getElementById('hover-host');
+    var hoverMenu = document.getElementById('hover-menu');
+    hoverHost.addEventListener('mouseenter', function () {
+      hoverMenu.hidden = false;
+      setState('state-hover', '悬停菜单：已展开');
+    });
+    hoverHost.addEventListener('mouseleave', function () {
+      hoverMenu.hidden = true;
+    });
+
+    var replaceEl = document.getElementById('hover-replace');
+    replaceEl.addEventListener('mouseenter', function () {
+      var next = document.createElement('span');
+      next.className = 'fake-btn';
+      next.id = 'hover-replaced';
+      next.textContent = '已替换的悬停区';
+      replaceEl.parentNode.replaceChild(next, replaceEl);
+      setState('state-hover-replace', '悬停替换：已触发');
+    });
+
+    // 滑块
+    var track = document.getElementById('drag-track');
+    var handle = document.getElementById('drag-handle');
+    var sliderX = 0;
+    handle.addEventListener('mousedown', function (event) {
+      event.preventDefault();
+      var startX = event.clientX;
+      var startLeft = sliderX;
+      var max = track.clientWidth - handle.offsetWidth;
+
+      function move(ev) {
+        sliderX = Math.max(0, Math.min(max, startLeft + ev.clientX - startX));
+        handle.style.left = sliderX + 'px';
+        handle.setAttribute('aria-valuenow', String(Math.round(sliderX / max * 100)));
+        setState('state-drag', '滑块位置：' + Math.round(sliderX));
+      }
+      function up() {
+        document.removeEventListener('mousemove', move);
+        document.removeEventListener('mouseup', up);
+      }
+      document.addEventListener('mousemove', move);
+      document.addEventListener('mouseup', up);
+    });
+
+    // 拖放卡片
+    var card = document.getElementById('drag-card');
+    var zone = document.getElementById('drop-zone');
+    var dragging = false;
+    var startX = 0;
+    var startY = 0;
+    var dropX = 0;  // 已经放好的位移，下一次拖动从这里接着走
+    var dropY = 0;
+    var lastDx = 0;
+    var lastDy = 0;
+    card.addEventListener('mousedown', function (event) {
+      if (event.button !== 0) return;
+      dragging = true;
+      startX = event.clientX;
+      startY = event.clientY;
+      card.style.transition = 'none';
+      card.style.cursor = 'grabbing';
+      event.preventDefault();
+    });
+    document.addEventListener('mousemove', function (event) {
+      if (!dragging) return;
+      // 用 transform 移动：卡片不脱离文档流，页面滚动时它会跟着页面一起动；
+      // 也不能用 position:fixed，那样卡片一脱流，右侧放置区会塌陷到鼠标下面，
+      // 看起来就像「一按就被吸过去了」
+      lastDx = event.clientX - startX + dropX;
+      lastDy = event.clientY - startY + dropY;
+      card.style.transform = 'translate(' + lastDx + 'px, ' + lastDy + 'px)';
+    });
+    document.addEventListener('mouseup', function () {
+      if (!dragging) return;
+      dragging = false;
+      card.style.cursor = '';
+      var z = zone.getBoundingClientRect();
+      var c = card.getBoundingClientRect();
+      var cx = c.left + c.width / 2;
+      var cy = c.top + c.height / 2;
+      var inside = cx >= z.left && cx <= z.right && cy >= z.top && cy <= z.bottom;
+      if (inside) {
+        // 记住当前位移，之后再拖从这个位置开始
+        dropX = lastDx;
+        dropY = lastDy;
+        card.style.transition = 'transform .15s';
+        card.style.transform = 'translate(' + dropX + 'px, ' + dropY + 'px)';
+        setState('state-drop', '拖放结果：已放入');
+      } else {
+        dropX = 0;
+        dropY = 0;
+        card.style.transition = 'transform .2s';
+        card.style.transform = '';
+        setState('state-drop', '拖放结果：未放入');
+      }
+    });
+
+    // 5. 进度条
+    var progress = 0;
+    var progressTimer = null;
+    function paintProgress() {
+      var bar = document.querySelector('#progress-bar > i');
+      var box = document.getElementById('progress-bar');
+      if (bar) bar.style.width = progress + '%';
+      if (box) box.setAttribute('aria-valuenow', String(progress));
+      return '进度值：' + progress + '　状态：' + (progressTimer ? '进行中' : (progress === 100 ? '已完成' : '已停止'));
+    }
+    document.getElementById('btn-progress-start').addEventListener('click', function () {
+      if (progress >= 100) progress = 0;
+      if (progressTimer) return;
+      progressTimer = setInterval(function () {
+        progress = Math.min(100, progress + 1);
+        setState('state-progress', paintProgress());
+        if (progress >= 100) {
+          clearInterval(progressTimer);
+          progressTimer = null;
+          setState('state-progress', paintProgress());
+        }
+      }, 100);
+      setState('state-progress', paintProgress());
+    });
+    document.getElementById('btn-progress-stop').addEventListener('click', function () {
+      if (progressTimer) {
+        clearInterval(progressTimer);
+        progressTimer = null;
+      }
+      setState('state-progress', paintProgress());
+    });
+
+    // 倒计时
+    var countdownValue = 10;
+    var countdownTimer = null;
+    var countdownEl = document.getElementById('countdown');
+    function paintCountdown() {
+      countdownEl.textContent = '倒计时：' + countdownValue;
+      countdownEl.setAttribute('aria-valuenow', String(countdownValue));
+    }
+    document.getElementById('btn-countdown-start').addEventListener('click', function () {
+      if (countdownTimer) return;
+      countdownValue = 10;
+      paintCountdown();
+      setState('state-countdown', '倒计时状态：进行中');
+      countdownTimer = setInterval(function () {
+        countdownValue = Math.max(0, countdownValue - 1);
+        paintCountdown();
+        if (countdownValue === 0) {
+          clearInterval(countdownTimer);
+          countdownTimer = null;
+          setState('state-countdown', '倒计时状态：已结束');
+        }
+      }, 1000);
+    });
+    document.getElementById('btn-claim').addEventListener('click', function () {
+      setState('state-claim', '领取状态：' + (countdownValue === 0 ? '已领取' : '还不到领取时间'));
+    });
+
+    // 延迟内容
+    document.getElementById('btn-delayed').addEventListener('click', function () {
+      setState('state-delayed', '延迟内容：加载中');
+      setTimeout(function () {
+        setState('state-delayed', '延迟内容：延迟内容已出现');
+      }, 3000);
+    });
+
+    // 6. 键盘与滚动
+    var search = document.getElementById('input-search');
+    search.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        setState('state-search', '已提交关键词：' + (search.value.trim() || '无'));
+      }
+    });
+
+    window.addEventListener('scroll', function () {
+      setState('scroll-status', '当前滚动距离：' + Math.round(window.scrollY) + 'px');
+    });
+
+    var bottomClicks = 0;
+    document.getElementById('btn-bottom').addEventListener('click', function () {
+      bottomClicks += 1;
+      setState('state-bottom', '底部按钮：已点击' + (bottomClicks > 1 ? '（' + bottomClicks + ' 次）' : ''));
+    });
+
+    // 8. 弹窗
+    document.getElementById('btn-alert').addEventListener('click', function () {
+      alert('这是一个 alert 提示');
+      setState('state-alert', '最近弹窗：alert 已确认');
+    });
+
+    document.getElementById('btn-delete').addEventListener('click', function () {
+      var ok = confirm('确定删除这条记录吗？');
+      setState('state-record', '记录状态：' + (ok ? '已删除' : '仍保留'));
+    });
+
+    document.getElementById('btn-rename').addEventListener('click', function () {
+      var value = prompt('请输入新名称', '默认名称');
+      var shown = value === null ? '未修改' : (value === '' ? '（空）' : value);
+      setState('state-name-prompt', '名称：' + shown);
+    });
+
+    document.getElementById('btn-chain').addEventListener('click', function () {
+      var ok = confirm('第一步：确定继续吗？');
+      if (!ok) {
+        setState('state-chain', '链式弹窗：已取消');
+        return;
+      }
+      setState('state-chain', '链式弹窗：已触发');
+      setTimeout(function () {
+        alert('第二步：操作完成');
+        setState('state-chain', '链式弹窗：已完成');
+      }, 1000);
+    });
+
+    // 9. 新标签页
+    document.getElementById('link-newtab').addEventListener('click', function () {
+      setState('state-newtab', '新标签页：已点击');
+    });
+
+    // 10. 动态内容
+    var version = 0;
+    var labels = ['动态项 A', '动态项 B', '动态项 C', '动态项 D'];
+    setInterval(function () {
+      version += 1;
+      var list = document.getElementById('dynamic-list');
+      if (!list) return;
+      list.innerHTML = labels.map(function (name) {
+        return '<li>' + name + '（第 ' + version + ' 版）</li>';
+      }).join('');
+      setState('state-dynamic', '动态列表版本：' + version);
+    }, 1000);
+
+    var dynCounter = 0;
+    setInterval(function () {
+      var box = document.getElementById('dynamic-buttons');
+      if (!box) return;
+      dynCounter += 1;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = '动态按钮 ' + dynCounter;
+      box.appendChild(b);
+      while (box.children.length > 3) box.removeChild(box.firstChild);
+    }, 700);
+
+    var dynClicks = 0;
+    document.getElementById('btn-dynamic-stable').addEventListener('click', function () {
+      dynClicks += 1;
+      setState('state-dynamic-click', '稳定按钮点击：' + dynClicks);
+    });
+
+    // 11. 视觉
+    var focusInput = document.getElementById('focus-input');
+    focusInput.addEventListener('focus', function () {
+      setState('state-focus', '聚焦状态：已聚焦');
+    });
+    focusInput.addEventListener('blur', function () {
+      setState('state-focus', '聚焦状态：已失焦');
+    });
+
+    var colorCount = 0;
+    document.getElementById('btn-color').addEventListener('mouseenter', function () {
+      colorCount += 1;
+      setState('state-color', '悬停次数：' + colorCount + '　背景色：已变深');
+    });
+
+    var moveCount = 0;
+    document.getElementById('btn-move').addEventListener('mouseenter', function () {
+      moveCount += 1;
+      setState('state-move', '位移悬停次数：' + moveCount + '　上移：4px');
+    });
+
+    // 12. canvas
+    drawMeter(50);
+    document.getElementById('btn-canvas').addEventListener('click', function () {
+      var el = document.getElementById('state-canvas');
+      var current = parseInt((el.textContent.match(/\d+/) || ['50'])[0], 10);
+      var next = current + 10 > 100 ? 100 : current + 10;
+      drawMeter(next);
+      setState('state-canvas', '画布数值：' + next);
+    });
+
+  }
+
+  function drawMeter(value) {
+    var canvas = document.getElementById('canvas-meter');
+    if (!canvas || !canvas.getContext) return;
+    var ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#eef2f8';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    var width = Math.round(canvas.width * value / 100);
+    var grad = ctx.createLinearGradient(0, 0, width, 0);
+    grad.addColorStop(0, '#4a6fa5');
+    grad.addColorStop(1, '#7fa7d9');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, canvas.height);
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.fillText(value + '%', 14, 52);
+  }
+
+  // ---------------- 启动 ----------------
+  if (scene === 'main') {
+    wireMain();
+  } else {
+    renderScene(scene);
+  }
+})();
+</script>
+</body>
+</html>
