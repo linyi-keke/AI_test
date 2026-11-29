@@ -5,7 +5,21 @@
 """
 
 import os
+import sys
 from pathlib import Path
+
+from dotenv import load_dotenv
+
+# ---------- 目录 ----------
+# 项目根目录（app 的上一层）
+BASE_DIR = Path(__file__).resolve().parent.parent
+# 每次运行产生的截图和报告都放这里
+RUNS_DIR = BASE_DIR / "runs"
+STATIC_DIR = BASE_DIR / "static"
+
+# 本地配置：key 这类东西不写进代码，放在项目根的 .env（已在 .gitignore 里）。
+# override=False 表示已经 export 的环境变量优先，.env 只做兜底
+load_dotenv(BASE_DIR / ".env", override=False)
 
 # ---------- 模型网关（必须填） ----------
 # 接口地址，要写到 /chat/completions 这一层，例如 https://xxx/compatible-mode/v1/chat/completions
@@ -18,13 +32,6 @@ LLM_API_KEY = os.getenv("LLM_API_KEY") or os.getenv("DEEPSEEK_API_KEY", "")
 LLM_MODEL = os.getenv("LLM_MODEL", "deepseek-flash")
 # 网关是否支持图片输入。如果只支持纯文字，改成 False，那样断言就只能看页面文字
 LLM_SUPPORTS_VISION = os.getenv("LLM_SUPPORTS_VISION", "true").lower() == "true"
-
-# ---------- 目录 ----------
-# 项目根目录（app 的上一层）
-BASE_DIR = Path(__file__).resolve().parent.parent
-# 每次运行产生的截图和报告都放这里
-RUNS_DIR = BASE_DIR / "runs"
-STATIC_DIR = BASE_DIR / "static"
 
 # Playwright 和 Chromium 的临时文件目录。
 # Windows 上系统 %TEMP% 有时会被安全软件/沙箱限制，导致
@@ -46,6 +53,74 @@ HEADLESS = os.getenv("HEADLESS", "true").lower() == "true"
 BROWSER_EXECUTABLE = os.getenv("BROWSER_EXECUTABLE", "")
 
 
+def _playwright_browser_root():
+    """playwright install 下载的浏览器放在哪个目录。"""
+    custom = os.getenv("PLAYWRIGHT_BROWSERS_PATH", "")
+    if custom and custom != "0":
+        return Path(custom)
+    if os.name == "nt":
+        return Path(os.getenv("LOCALAPPDATA", "")) / "ms-playwright"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Caches" / "ms-playwright"
+    cache_home = os.getenv("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+    return Path(cache_home) / "ms-playwright"
+
+
+def _playwright_candidates():
+    """Playwright 自己下载的 Chromium，按版本号从高到低。"""
+    if os.name == "nt":
+        patterns = (
+            "chromium-*/chrome-win64/chrome.exe",
+            "chromium-*/chrome-win/chrome.exe",
+        )
+    elif sys.platform == "darwin":
+        patterns = (
+            "chromium-*/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+            "chromium-*/chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+            "chromium-*/chrome-mac/Chromium.app/Contents/MacOS/Chromium",
+        )
+    else:
+        patterns = ("chromium-*/chrome-linux/chrome",)
+
+    root = _playwright_browser_root()
+    found = []
+    for pattern in patterns:
+        for path in root.glob(pattern):
+            revision = 0
+            for part in path.parts:
+                if part.startswith("chromium-"):
+                    try:
+                        revision = int(part.split("-", 1)[1])
+                    except ValueError:
+                        pass
+                    break
+            found.append((revision, str(path)))
+    return [Path(path) for _, path in sorted(found, reverse=True)]
+
+
+def _system_candidates():
+    """系统已经装好的浏览器。找不到才需要 playwright install。"""
+    paths = []
+    if os.name == "nt":
+        local_app_data = Path(os.getenv("LOCALAPPDATA", ""))
+        for root in (
+            os.getenv("PROGRAMFILES", r"C:\Program Files"),
+            os.getenv("PROGRAMFILES(X86)", r"C:\Program Files (x86)"),
+            str(local_app_data),
+        ):
+            paths.append(Path(root) / "Google" / "Chrome" / "Application" / "chrome.exe")
+    elif sys.platform == "darwin":
+        # macOS 的应用包路径固定，可执行文件名和应用名一致
+        for app in ("Google Chrome", "Chromium", "Microsoft Edge", "Brave Browser"):
+            for root in (Path("/Applications"), Path.home() / "Applications"):
+                paths.append(root / f"{app}.app" / "Contents" / "MacOS" / app)
+    else:
+        for name in ("google-chrome", "chromium", "chromium-browser", "microsoft-edge"):
+            for root in ("/usr/bin", "/usr/local/bin", "/snap/bin"):
+                paths.append(Path(root) / name)
+    return paths
+
+
 def _guess_browser_executable():
     """自动找一个本机可用的 Chromium/Chrome。
 
@@ -56,26 +131,7 @@ def _guess_browser_executable():
     if BROWSER_EXECUTABLE:
         return BROWSER_EXECUTABLE
 
-    if os.name != "nt":
-        return ""
-
-    candidates = []
-
-    # Playwright 已下载的 Chromium，版本号从高到低
-    local_app_data = Path(os.getenv("LOCALAPPDATA", ""))
-    playwright_root = local_app_data / "ms-playwright"
-    for pattern in ("chromium-*/chrome-win64/chrome.exe", "chromium-*/chrome-win/chrome.exe"):
-        candidates.extend(sorted(playwright_root.glob(pattern), reverse=True))
-
-    # 系统安装的 Chrome
-    for root in (
-        os.getenv("PROGRAMFILES", r"C:\Program Files"),
-        os.getenv("PROGRAMFILES(X86)", r"C:\Program Files (x86)"),
-        str(local_app_data),
-    ):
-        candidates.append(Path(root) / "Google" / "Chrome" / "Application" / "chrome.exe")
-
-    for candidate in candidates:
+    for candidate in _playwright_candidates() + _system_candidates():
         try:
             if candidate.is_file():
                 return str(candidate)
