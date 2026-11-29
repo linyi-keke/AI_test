@@ -4,7 +4,24 @@
 
 不用写选择器，也不用维护脚本。页面改版后，重新描述一遍步骤即可。
 
-## 本次更新（2026-11-28）
+## 本次更新（2026-11-29）
+
+- 重做测试控制台：改为双栏工作区，左侧填地址与步骤，右侧常驻「运行状态」和「用例导入」；
+  运行中显示进度条、当前步骤、耗时和通过/失败/阻断统计，结束后直接打开报告。
+- 支持深色模式、`⌘/Ctrl + Enter` 运行、`/` 聚焦地址、字段内联校验和 Toast 提示；
+  1080px 以下自动改为单列，移动端底部吸附运行条。
+- 用例导入支持拖拽/选择 JSON 文件或直接粘贴，自动解析并按被测地址分组：
+  同一地址下所有用例的步骤合并成一次运行，不同地址分成多组，跑完一组自动切到下一组。
+  列表里回写每组的通过/失败/阻断状态和报告链接。
+- 新增本地自测沙箱 `/sandbox`：覆盖点击、输入、下拉、悬停、拖拽、进度条/倒计时、
+  弹窗、新标签页、动态 DOM、canvas，以及验证码/错误页/登录页等阻断场景。
+- 新增 39 条沙箱回归用例（`testcases/sandbox_cases.json`）和批量脚本
+  `testcases/run_sandbox_cases.py`，最近一次全量 39/39 符合预期。
+- 支持项目根目录 `.env` 配置；浏览器自动探测扩展到 Windows / macOS / Linux，优先复用系统 Chrome。
+- 修复：点击链接跳转期间读页面报错、跳转后截图空白、动态页面读取越界
+  （`list index out of range`）、点击触发跳转被误判为失败；报告增加阻断页面的地址和标题证据。
+
+## 上次更新（2026-11-28）
 
 - 新增 `click_when`：带可读数值的进度条/倒计时到指定值时，由代码轮询 DOM 并立即点击，不靠截图追时机。
 - 新增 `drag`：按住元素、分段移动、松开，移动间隔随机化，模拟人工拖拽节奏。
@@ -72,6 +89,14 @@ python3 -m venv .venv
 > `python -m venv --without-pip .venv`，再执行
 > `python -m pip --python .venv\Scripts\python.exe install -r requirements.txt`。
 
+（可选）把配置写进项目根的 `.env`，启动时自动读取，不用每次 export：
+
+```bash
+LLM_API_KEY=你的 key
+```
+
+`.env` 已在 `.gitignore` 里，不会被提交。真实的环境变量优先级更高。
+
 ## 配置模型
 
 `app/config.py` 里默认读取环境变量，也可以用环境变量覆盖：
@@ -91,7 +116,7 @@ $env:LLM_SUPPORTS_VISION = "true"
 .\.venv\Scripts\python.exe run.py
 ```
 
-打开 <http://127.0.0.1:8000>，填地址和步骤即可。
+打开 <http://127.0.0.1:8000>，在左侧填地址和步骤，右侧查看运行状态和导入用例。
 
 也可以直接用 uvicorn，但 **Windows 下不能带 `--reload` 或 `--workers`**：
 
@@ -110,13 +135,43 @@ Playwright 会报 `NotImplementedError`。`run.py` 默认不开 reload，并在 
 想亲眼看它操作，把 `app/config.py` 里的 `HEADLESS` 改成 `False`，或设置环境变量 `HEADLESS=false`。
 
 如果本机已经有 Chrome/Chromium，不想再下载一份，程序会自动探测 Playwright 已安装的
-Chromium 和系统 Chrome。也可以手动指定：
+Chromium 和系统 Chrome（Windows / macOS / Linux 都支持）。也可以手动指定：
 
 ```powershell
 $env:BROWSER_EXECUTABLE = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 ```
 
 都找不到时，再执行 `playwright install chromium`。
+
+## 测试控制台
+
+打开 <http://127.0.0.1:8000> 后：
+
+- 左侧「被测地址」+「测试步骤」：每步写「做什么」「预期」；支持添加/删除、输入框自动增高，
+  步骤多时列表内部滚动，不会把开始按钮顶走。
+- 右侧「运行状态」：空闲 / 运行中 / 完成 / 失败四种状态；运行中显示进度条、
+  `第 x/y 步`、当前步骤和耗时，完成后显示统计和「查看报告」。
+- 右侧「用例导入」：拖入或选择 JSON，也可以粘贴；解析后按 URL 分组并自动填入第一组，
+  「上一组 / 下一组」切换；跑完自动填入下一组，不会自动执行。
+- 快捷键：`⌘/Ctrl + Enter` 运行，`/` 聚焦地址栏。
+- 右上角切换浅色/深色，选择记在 localStorage。
+- 校验错误显示在字段下方，不再使用浏览器 alert。
+
+## 本地自测沙箱
+
+`/sandbox` 是给执行器自己用的测试页，覆盖点击、输入、下拉、悬停、拖拽、
+按数值条件点击、键盘与滚动、弹窗、新标签页、动态 DOM、canvas 和阻断识别。
+每个操作旁边有确定的「状态文本」，可以直接拿来断言。
+
+- 主场景：<http://127.0.0.1:8000/sandbox>
+- 特殊场景：`?scene=captcha`（验证码）、`?scene=error`（系统繁忙）、
+  `?scene=login`（登录跳转）、`?scene=delayed`（白屏 2 秒）、
+  `?scene=dynamic`（元素频繁增删）、`?scene=tab`（新标签页内容）
+- 用例：`testcases/sandbox_cases.json`（39 条，6 组），说明见 `testcases/sandbox_cases.md`
+- 批量执行：`.venv/bin/python testcases/run_sandbox_cases.py`
+
+用例的导入与分组方式见上面的「测试控制台」小节。Sandbox 页面只放被测控件，
+不挂任何测试管理 UI。
 
 ## 写用例的建议
 
@@ -201,12 +256,20 @@ $env:BROWSER_EXECUTABLE = "C:\Program Files\Google\Chrome\Application\chrome.exe
 
 ## 测试用例集
 
-`testcases/` 下附带一套针对 UI Test Automation Playground 的用例，共 79 条，
-覆盖首页和 29 个练习页面，包含 Excel、Markdown、JSON 和可直接提交的 `/api/runs` 清单。
+`testcases/` 下有两套用例：
+
+**UI Test Automation Playground**（79 条，覆盖首页和 29 个练习页面）：
 
 - 用例说明：[testcases/README.md](testcases/README.md)
 - 主交付物：`testcases/UITAP测试用例.xlsx`
 - 重新生成：`python testcases/build_cases.py`
+
+**本地沙箱**（39 条，覆盖执行器现有能力）：
+
+- 用例：`testcases/sandbox_cases.json`，说明见 `testcases/sandbox_cases.md`
+- 批量执行：`.venv/bin/python testcases/run_sandbox_cases.py`
+- 脚本按 `expect_status` 判断预期（普通用例 `pass`，阻断用例 `blocked`），
+  结果保存到 `runs/sandbox_suite_<时间>.json`
 
 ## 代码结构
 
@@ -221,7 +284,10 @@ $env:BROWSER_EXECUTABLE = "C:\Program Files\Google\Chrome\Application\chrome.exe
 | `app/report.py` | 生成 HTML 报告 |
 | `app/main.py` | HTTP 接口 |
 | `run.py` | 本地启动入口（Windows 上自动避开 reload 坑） |
-| `static/index.html` | 填写页面 |
+| `static/index.html` | 测试控制台（运行、状态、用例导入） |
+| `static/sandbox.html` | 本地自测沙箱（7 个场景） |
+| `testcases/sandbox_cases.json` | 沙箱回归用例 |
+| `testcases/run_sandbox_cases.py` | 沙箱批量执行脚本 |
 
 ## 接口
 
@@ -242,6 +308,7 @@ POST /api/runs
 - 原生弹窗截图拍不到，只有文字记录
 - 新标签页只记录地址和截图，不会切过去继续操作
 - 不做登录态复用
+- 合并运行（同一地址下多条用例）共用一个浏览器页面，前面的步骤可能影响后面的页面状态
 - 多选下拉框暂未合并为一次动作
 - `click_when` 依赖可读的 DOM 数值，canvas/图片型进度条不支持
 - 点击后页面毫无变化的按钮，无法仅凭截图证明「点击成功」
