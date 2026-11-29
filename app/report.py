@@ -156,11 +156,33 @@ def _render_card(item, run_dir):
             note_label = "阻断原因"
             note = ""
 
+        # 附上当时的页面地址和标题。截图可能因为跳转中途而失真，
+        # 地址和标题能独立证明「人机验证/错误页」不是模型编的
+        current = item.get("after_summary") or {}
+        page_bits = []
+        if current.get("url"):
+            full_url = str(current["url"])
+            shown_url = full_url if len(full_url) <= 120 else full_url[:117] + "…"
+            page_bits.append(
+                f'页面地址：<span title="{html.escape(full_url, quote=True)}">'
+                f"{html.escape(shown_url)}</span>"
+            )
+        if current.get("title"):
+            page_bits.append(f"页面标题：{html.escape(str(current['title']))}")
+        page_line = (
+            '<div class="value" style="color:#888;font-size:12px;margin-top:4px">'
+            + "　".join(page_bits)
+            + "</div>"
+            if page_bits
+            else ""
+        )
+
         parts.append(
             f"""<div class="block">
               <div class="label">{note_label}</div>
               {note}
               <div class="value" style="color:#b26a00">{html.escape(item['blocked_reason'])}</div>
+              {page_line}
             </div>"""
         )
 

@@ -8,7 +8,9 @@ import asyncio
 import random
 import re
 import time
+from pathlib import Path
 
+from playwright.async_api import Error as PlaywrightError
 from playwright.async_api import async_playwright
 
 from app import config
@@ -47,6 +49,8 @@ async def launch(playwright, headless, width, height):
     # current_step_desc 是给弹窗监听器用的，靠它判断该点确定还是取消
     page.dialog_log = []
     page.current_step_desc = ""
+    # 记录「首屏已经画好」，避免每次截图都重新判断
+    track_visual_state(page)
     page.on(
         "dialog",
         lambda dialog: asyncio.create_task(_collect_dialog(dialog, page)),
@@ -175,13 +179,172 @@ async def scroll_to_keyword(page, text):
     return matched or ""
 
 
-async def take_screenshot(page, path):
+# 跳转后新文档有一段纯白期，样式和首屏内容都还没画出来。
+# 百度安全验证页从点击到画出滑块约 6 秒，等得太短只会截到白图
+VISUAL_READY_TIMEOUT_MS = 6000
+
+# 判断首屏到底画出来没有。
+# 光看文字不够：验证码滑块是 canvas 画的，DOM 里文字早就有了画面还是白的
+VISUAL_READY_JS = """() => {
+    const body = document.body;
+    if (!body) return false;
+
+    const text = (body.innerText || '').trim();
+    const canvases = Array.from(document.querySelectorAll('canvas'))
+        .filter(c => c.width > 100 && c.height > 100);
+
+    // 文字很少又有大 canvas，说明主要内容靠绘制呈现，
+    // 得等到 canvas 上确实有像素了才算画好
+    if (canvases.length && text.length < 200) {
+        let drawn = 0;
+        for (const c of canvases) {
+            try {
+                const ctx = c.getContext('2d');
+                const data = ctx.getImageData(0, 0, c.width, c.height).data;
+                for (let i = 3; i < data.length; i += 4 * 37) {
+                    if (data[i] !== 0) { drawn += 1; break; }
+                }
+            } catch (e) {
+                // 跨域污染读不了像素，只能当作已经画过
+                return true;
+            }
+        }
+        // 有一个画布出内容就够截图了，剩下的可能是隐藏的草稿层
+        return drawn > 0;
+    }
+
+    if (text) return true;
+    const img = Array.from(document.images).some(i => i.complete && i.naturalWidth > 0);
+    return img || !!body.querySelector('canvas, svg, video');
+}"""
+
+
+async def wait_until_painted(page, timeout_ms=VISUAL_READY_TIMEOUT_MS):
+    """等首屏画出来，返回是否等到了内容。
+
+    纯白页面既可能是「正在跳转」，也可能是「验证码图还没画」。
+    这两种截下来都是白图，对报告没有任何证明力，所以要等到有内容为止。
+
+    同一份文档只检查一次：innerText 在百度这种大页面上要 1.5 秒，
+    每次截图都算一遍会明显拖慢步骤。页面一跳转就重新检查。
+    """
+    state = getattr(page, "_visual_state", None)
+    deadline = time.monotonic() + timeout_ms / 1000
+
+    # 刚点完链接时导航可能还没提交，此时旧页面还挂着，直接判断会误以为画好了。
+    # 先等这次导航落地，再去看新文档
+    while state is not None and state["nav_request"] is not None:
+        if time.monotonic() >= deadline:
+            break
+        await asyncio.sleep(0.1)
+
+    if state is not None and state["ready"]:
+        return True
+
+    try:
+        await page.wait_for_load_state("domcontentloaded", timeout=timeout_ms)
+    except Exception:
+        pass
+
+    while True:
+        try:
+            painted = await page.evaluate(VISUAL_READY_JS)
+        except Exception:
+            # 跳转瞬间上下文可能已经没了，等下一轮再看
+            painted = False
+
+        if painted:
+            # 内容进 DOM 不等于已经绘制到屏幕上，等两帧再截
+            try:
+                await page.evaluate(
+                    "() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))"
+                )
+            except Exception:
+                pass
+            if state is not None:
+                state["ready"] = True
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        await asyncio.sleep(0.2)
+
+
+def track_visual_state(page):
+    """跟踪主框架导航和「首屏已画好」状态。
+
+    导航请求一发出就把「已画好」清掉，这样点击后不会再拿旧页面的状态
+    去截图；导航提交后再重新判断新页面画没画出来。
+    """
+    state = {"ready": False, "nav_request": None}
+    page._visual_state = state
+
+    def _on_request(request):
+        try:
+            if request.is_navigation_request() and request.frame == page.main_frame:
+                state["nav_request"] = request
+                state["ready"] = False
+        except Exception:
+            pass
+
+    def _on_request_done(request):
+        # 导航请求结束却没提交（下载、被取消），不能一直等下去
+        if request is state["nav_request"]:
+            state["nav_request"] = None
+
+    def _on_navigated(frame):
+        if frame == page.main_frame:
+            state["nav_request"] = None
+            state["ready"] = False
+
+    page.on("request", _on_request)
+    page.on("requestfinished", _on_request_done)
+    page.on("requestfailed", _on_request_done)
+    page.on("framenavigated", _on_navigated)
+
+
+# 白屏截图的 PNG 通常只有几 KB，正常页面会大得多。
+# 按像素面积算一个下限，低于它就认为还没画出来，等一会儿重拍
+BLANK_BYTES_PER_PIXEL = 0.015
+
+
+def _blank_size_limit(page):
+    size = page.viewport_size or {"width": 1440, "height": 900}
+    return max(3000, int(size["width"] * size["height"] * BLANK_BYTES_PER_PIXEL))
+
+
+async def _capture(page):
+    """截一张图，返回 PNG 字节。跳转中截图会卡住，所以明确给超时。"""
+    try:
+        return await page.screenshot(full_page=False, timeout=10000)
+    except PlaywrightError:
+        # 截图中途页面又跳了（Playwright 会卡在等导航完成）。
+        # 等新页面画好后补拍一张，总比留个空白或者让整步报错强
+        await wait_until_painted(page, 3000)
+        return await page.screenshot(full_page=False, timeout=10000)
+
+
+async def take_screenshot(page, path, ready_timeout_ms=VISUAL_READY_TIMEOUT_MS):
     """截当前可见区域，存到 path。
 
     只截可见区域不截整页，因为模型要判断的是「用户此刻看到什么」，
     整页长图缩放后字会小到看不清。
     """
-    await page.screenshot(path=str(path), full_page=False)
+    await wait_until_painted(page, ready_timeout_ms)
+    data = await _capture(page)
+
+    # 有些页面 DOM 里文字已经齐了，画布/图片却还在后面加载。
+    # 这种截出来是一张几乎空白的图，拿去当证据没有意义，补拍几次
+    limit = _blank_size_limit(page)
+    for _ in range(2):
+        if len(data) >= limit:
+            break
+        await asyncio.sleep(0.6)
+        try:
+            data = await _capture(page)
+        except PlaywrightError:
+            break
+
+    Path(path).write_bytes(data)
 
 
 def find_new_pages(context, pages_before):
@@ -203,6 +366,8 @@ async def prepare_new_page(new_page, shot_path, timeout=5000):
     新标签页刚打开时也是白屏，不等就直接截会得到一张白图，
     断言拿到白图等于没有证据，所以这里要等到它的文字不再变化为止。
     """
+    track_visual_state(new_page)
+
     # 第一步：等页面结构出来。等不到也继续往下走，能截多少截多少
     try:
         await new_page.wait_for_load_state("domcontentloaded", timeout=timeout)
@@ -234,7 +399,7 @@ async def prepare_new_page(new_page, shot_path, timeout=5000):
     # 第四步：截图。截不到就把路径留空，报告里会跳过这张图
     shot_ok = True
     try:
-        await new_page.screenshot(path=str(shot_path), full_page=False)
+        await take_screenshot(new_page, shot_path, ready_timeout_ms=3000)
     except Exception:
         shot_ok = False
 
@@ -245,8 +410,44 @@ async def prepare_new_page(new_page, shot_path, timeout=5000):
     }
 
 
+# 点击链接、提交表单会触发跳转，跳转过程中旧的执行上下文会被销毁。
+# 这时去读页面就会撞上这些错误，等新文档起来后重读即可
+NAVIGATION_ERRORS = (
+    "Execution context was destroyed",
+    "Cannot find context with specified id",
+    "Frame was detached",
+)
+
+
 async def read_page(page, max_elements, max_text):
     """读当前页面，返回 (页面摘要, 可操作句柄, 可监控数值句柄)。
+
+    跳转/刷新时旧上下文可能刚好被销毁，抓到这类错误就等页面稳定后重读，
+    不要把「点了链接正在跳转」当成任务失败。
+    """
+    last_error = None
+    for attempt in range(3):
+        try:
+            return await _read_page_once(page, max_elements, max_text)
+        except PlaywrightError as exc:
+            if not any(marker in str(exc) for marker in NAVIGATION_ERRORS):
+                raise
+            last_error = exc
+            await _wait_for_dom(page)
+            await asyncio.sleep(0.2 * (attempt + 1))
+    raise last_error
+
+
+async def _wait_for_dom(page):
+    """跳转后等新文档可用。超时也没关系，重读时还会再看一次。"""
+    try:
+        await page.wait_for_load_state("domcontentloaded", timeout=5000)
+    except Exception:
+        pass
+
+
+async def _read_page_once(page, max_elements, max_text):
+    """读一次页面。跳转期间的异常由外层 read_page 负责重试。
 
     摘要里的元素编号从 1 开始，编号减 1 就是句柄列表的下标。
     模型只需要回答「点几号」，代码再用句柄去点真实元素，
@@ -261,14 +462,18 @@ async def read_page(page, max_elements, max_text):
     #   2. 同一区域内，按钮/输入框/下拉框优先于普通链接
     #   3. 同优先级保持 DOM 顺序
     # 链接仍然保留在后面，需要点击导航时也能找到。
+    #
+    # 排序直接对上面拿到的句柄做，不在页面里重新 querySelectorAll：
+    # 百度首页这类动态页面会一边读一边加元素，两次查询的数量对不上，
+    # 排序结果里的下标就会越界（IndexError: list index out of range）
     try:
         order = await page.evaluate(
-            """selector => {
+            """els => {
                 const vw = window.innerWidth;
                 const vh = window.innerHeight;
-                const els = Array.from(document.querySelectorAll(selector));
                 const ranked = [];
                 els.forEach((el, index) => {
+                    if (!el) return;
                     const rect = el.getBoundingClientRect();
                     const inView =
                         rect.width > 0 &&
@@ -292,7 +497,7 @@ async def read_page(page, max_elements, max_text):
                 ranked.sort((a, b) => a.priority - b.priority || a.index - b.index);
                 return ranked.map(item => item.index);
             }""",
-            INTERACTIVE_SELECTOR,
+            candidates,
         )
     except Exception:
         order = list(range(len(candidates)))
@@ -303,6 +508,9 @@ async def read_page(page, max_elements, max_text):
     for candidate_index in order:
         if len(handles) >= max_elements:
             break
+        # 兜底：句柄数量在读取期间可能变少（元素被删或者页面重渲染）
+        if not 0 <= candidate_index < len(candidates):
+            continue
         handle = candidates[candidate_index]
         try:
             if not await handle.is_visible():
@@ -392,9 +600,11 @@ async def read_page(page, max_elements, max_text):
             }
         )
 
-    # 页面可见文字，只取前 max_text 个字，避免把长页面整段塞给模型
+    # 页面可见文字，只取前 max_text 个字，避免把长页面整段塞给模型。
+    # 跳转刚开始时 body 可能还不存在，这里要防一手
     body_text = await page.evaluate(
-        "limit => (document.body.innerText || '').slice(0, limit)", max_text
+        "limit => ((document.body && document.body.innerText) || '').slice(0, limit)",
+        max_text,
     )
 
     summary = {
@@ -432,6 +642,11 @@ async def do_action(page, action, handles, value_handles=None):
                     return True, f"点击 [{index}]（元素被父层遮挡，已强制点击）"
                 except Exception as force_exc:
                     return False, f"点击 [{index}] 失败（强制点击也失败）：{force_exc}"
+            # 点击已经发出去了，只是 Playwright 在等跳转完成时超时。
+            # 页面其实已经跳走，这种不能算点击失败，否则报告和模型都会被误导
+            message = str(exc)
+            if "click action done" in message and "navigations to finish" in message:
+                return True, f"点击 [{index}]（已触发，页面正在跳转）"
             return False, f"点击 [{index}] 失败：{exc}"
 
     if kind == "click_text":
