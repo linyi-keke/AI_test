@@ -1,233 +1,1208 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8">
-<title>AI 测试</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 测试控制台</title>
+<link rel="icon" href="data:,">
 <style>
+  :root {
+    --bg: #F8FAFC;
+    --surface: #FFFFFF;
+    --surface-2: #F1F5F9;
+    --surface-3: #E2E8F0;
+    --border: #E2E8F0;
+    --border-strong: #CBD5E1;
+    --text: #0F172A;
+    --muted: #475569;
+    --muted-2: #64748B;
+    --primary: #15803D;
+    --primary-hover: #166534;
+    --on-primary: #FFFFFF;
+    --danger: #B91C1C;
+    --danger-bg: #FEF2F2;
+    --warn: #B45309;
+    --warn-bg: #FFFBEB;
+    --info: #1D4ED8;
+    --info-bg: #EFF6FF;
+    --focus: #2563EB;
+    --ring: rgba(37, 99, 235, .18);
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, .05);
+    --shadow-md: 0 1px 3px rgba(15, 23, 42, .06), 0 8px 24px -16px rgba(15, 23, 42, .18);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+
+  [data-theme="dark"] {
+    --bg: #0F172A;
+    --surface: #1B2336;
+    --surface-2: #232D42;
+    --surface-3: #334155;
+    --border: #334155;
+    --border-strong: #475569;
+    --text: #F8FAFC;
+    --muted: #94A3B8;
+    --muted-2: #7C8AA0;
+    --primary: #22C55E;
+    --primary-hover: #16A34A;
+    --on-primary: #0F172A;
+    --danger: #F87171;
+    --danger-bg: #3B1B1B;
+    --warn: #FBBF24;
+    --warn-bg: #3A2E12;
+    --info: #60A5FA;
+    --info-bg: #17233B;
+    --focus: #93C5FD;
+    --ring: rgba(147, 197, 253, .22);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .3);
+    --shadow-md: 0 10px 30px -18px rgba(0, 0, 0, .55);
+  }
+
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
   body {
-    margin: 0; padding: 32px 24px 80px;
-    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-    background: #f7f8fa; color: #222; line-height: 1.6;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
   }
-  .wrap { max-width: 900px; margin: 0 auto; }
-  h1 { font-size: 22px; margin: 0 0 6px; }
-  .hint { color: #888; font-size: 13px; margin-bottom: 24px; }
-  .panel {
-    background: #fff; border-radius: 10px; padding: 20px 22px; margin-bottom: 16px;
-    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  h1, h2, h3, p { margin: 0; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  a { color: var(--info); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
   }
-  label { display: block; font-size: 13px; color: #666; margin-bottom: 6px; }
-  input[type="text"] {
-    width: 100%; padding: 9px 12px; font-size: 14px; border: 1px solid #ddd;
-    border-radius: 6px; outline: none; font-family: inherit;
+  .icon { width: 16px; height: 16px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ---------- 顶栏 ---------- */
+  .app-bar {
+    position: sticky; top: 0; z-index: 30;
+    height: 60px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 0 24px;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
   }
-  input[type="text"]:focus { border-color: #4a6fa5; }
-  .steps-head {
-    display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 9px;
+    display: grid; place-items: center;
+    background: var(--primary); color: var(--on-primary);
+    flex: 0 0 auto;
   }
-  .steps-head .name { font-size: 14px; font-weight: 600; }
-  .step {
-    display: flex; gap: 8px; align-items: center; margin-bottom: 10px;
+  .brand-mark .icon { width: 18px; height: 18px; }
+  .brand-name { font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+  .brand-sub { display: block; font-size: 11.5px; color: var(--muted-2); font-weight: 400; }
+  .app-actions { display: flex; align-items: center; gap: 10px; }
+  .env-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 28px; padding: 0 10px; border-radius: 999px;
+    background: var(--surface-2); color: var(--muted);
+    font-size: 12px; font-family: var(--mono); white-space: nowrap;
   }
-  .step .num {
-    width: 24px; flex: 0 0 24px; text-align: center; color: #999; font-size: 13px;
+  .env-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 8px;
+    display: inline-grid; place-items: center;
+    background: transparent; border: 1px solid transparent; color: var(--muted);
+    transition: background .15s ease, color .15s ease, border-color .15s ease;
   }
-  .step input.desc { flex: 1.2; }
-  .step input.expect { flex: 1; }
-  button {
-    padding: 8px 16px; font-size: 14px; border: none; border-radius: 6px;
-    cursor: pointer; font-family: inherit;
+  .icon-btn:hover { background: var(--surface-2); color: var(--text); }
+  .icon-btn[disabled] { opacity: .45; cursor: not-allowed; }
+
+  /* ---------- 布局 ---------- */
+  .shell {
+    max-width: 1360px; margin: 0 auto;
+    padding: 24px 24px 72px;
+    display: grid; grid-template-columns: minmax(0, 1.52fr) minmax(340px, 1fr);
+    gap: 24px; align-items: start;
   }
-  .btn-add { background: #eef2f8; color: #4a6fa5; padding: 6px 12px; font-size: 13px; }
-  .btn-del { background: #f5f5f5; color: #999; padding: 6px 10px; font-size: 13px; }
-  .btn-run {
-    background: #4a6fa5; color: #fff; padding: 11px 32px; font-size: 15px; width: 100%;
+  .col-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; scroll-margin-top: 76px; }
+  .col-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .status-card { position: sticky; top: 84px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-md);
+    padding: 20px 22px;
+    min-width: 0;
   }
-  .btn-run:disabled { background: #b8c4d4; cursor: not-allowed; }
-  #progress { margin-top: 16px; font-size: 14px; }
-  #progress .running { color: #4a6fa5; }
-  #progress .err { color: #c62828; white-space: pre-wrap; font-size: 13px; }
-  #progress a { color: #4a6fa5; font-weight: 600; }
-  .result-line { margin-bottom: 8px; }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; margin-bottom: 14px; flex-wrap: wrap;
+  }
+  .card-head h2 { font-size: 15px; font-weight: 650; letter-spacing: -.01em; display: flex; align-items: center; gap: 8px; }
+  .step-no {
+    font-family: var(--mono); font-size: 11px; font-weight: 600;
+    color: var(--muted-2); background: var(--surface-2);
+    border-radius: 5px; padding: 2px 6px;
+  }
+  .count-chip {
+    font-size: 12px; font-weight: 500; color: var(--muted);
+    background: var(--surface-2); border-radius: 999px; padding: 2px 8px;
+  }
+  .head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* ---------- 表单 ---------- */
+  .field { margin-top: 12px; }
+  .field-label { display: block; font-size: 12px; font-weight: 550; color: var(--muted); margin-bottom: 6px; }
+  .input-row { display: flex; gap: 8px; }
+  input[type="url"], input[type="text"] {
+    width: 100%; height: 42px; padding: 0 12px;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm); font-size: 14px;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  input[type="url"]:focus, input[type="text"]:focus, textarea:focus {
+    outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px var(--ring);
+  }
+  .help { font-size: 12px; color: var(--muted-2); margin-top: 6px; }
+  .error {
+    font-size: 12.5px; color: var(--danger); background: var(--danger-bg);
+    border-radius: 6px; padding: 6px 10px; margin-top: 8px;
+  }
+  .error:empty { display: none; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    height: 36px; padding: 0 14px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+    font-size: 13.5px; font-weight: 550; white-space: nowrap;
+    transition: background .15s ease, border-color .15s ease, color .15s ease, transform .05s ease;
+  }
+  .btn:hover { background: var(--surface-2); }
+  .btn:active { transform: translateY(1px); }
+  .btn[disabled] { opacity: .55; cursor: not-allowed; transform: none; }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+  .btn.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+  .btn.ghost { background: transparent; }
+  .btn.ghost:hover { background: var(--surface-2); }
+  .btn.sm { height: 30px; padding: 0 10px; font-size: 12.5px; }
+  .btn.lg { height: 44px; padding: 0 22px; font-size: 14.5px; }
+  .btn kbd {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 500;
+    border: 1px solid color-mix(in srgb, var(--on-primary) 35%, transparent);
+    border-radius: 4px; padding: 1px 4px; opacity: .8;
+  }
+
+  /* ---------- 步骤 ---------- */
+  .steps { display: flex; flex-direction: column; gap: 10px; max-height: min(54vh, 620px); overflow-y: auto; padding: 2px 4px 2px 2px; }
+  .steps::-webkit-scrollbar { width: 8px; }
+  .steps::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 8px; }
+  .step-item {
+    display: grid; grid-template-columns: 34px minmax(0, 1fr) 30px;
+    gap: 10px; align-items: start;
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 11px 12px; background: var(--surface);
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .step-item:hover { border-color: var(--border-strong); }
+  .step-item:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px var(--ring); }
+  .step-rail { display: flex; justify-content: center; padding-top: 3px; }
+  .step-num {
+    width: 24px; height: 24px; border-radius: 6px;
+    display: grid; place-items: center;
+    background: var(--surface-2); color: var(--muted);
+    font-family: var(--mono); font-size: 11px; font-weight: 600;
+  }
+  .step-fields { min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+  .field-mini label { display: block; font-size: 11px; color: var(--muted-2); margin-bottom: 3px; }
+  .step-item textarea {
+    width: 100%; min-height: 38px; max-height: 120px; resize: none;
+    padding: 7px 9px; font-size: 13px; line-height: 1.5;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; overflow-y: hidden;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .step-item textarea:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3px var(--ring); }
+  .step-del { width: 28px; height: 28px; color: var(--muted-2); }
+  .step-del:hover { color: var(--danger); background: var(--danger-bg); }
+
+  .empty {
+    border: 1px dashed var(--border-strong); border-radius: 10px;
+    padding: 22px 16px; text-align: center; color: var(--muted-2); font-size: 13px;
+    background: var(--surface-2);
+  }
+  .empty .icon { width: 22px; height: 22px; margin-bottom: 6px; color: var(--muted-2); }
+  .empty strong { display: block; color: var(--muted); font-size: 13.5px; font-weight: 550; }
+
+  .run-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    border-top: 1px solid var(--border); margin-top: 14px; padding-top: 14px;
+    flex-wrap: wrap;
+  }
+  .run-info { font-size: 12.5px; color: var(--muted-2); }
+  .run-info b { color: var(--muted); font-weight: 600; }
+
+  /* ---------- 状态卡 ---------- */
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    height: 24px; padding: 0 9px; border-radius: 999px;
+    font-size: 12px; font-weight: 600;
+    background: var(--surface-2); color: var(--muted);
+  }
+  .badge.running { background: var(--info-bg); color: var(--info); }
+  .badge.pass { background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); }
+  .badge.fail { background: var(--danger-bg); color: var(--danger); }
+  .badge.blocked { background: var(--warn-bg); color: var(--warn); }
+  .badge .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+  .progress { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; margin-top: 4px; }
+  .progress-fill {
+    height: 100%; width: 0%; border-radius: inherit;
+    background: var(--primary); transition: width .35s ease;
+  }
+  .progress-meta { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+  .progress-meta .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .current-step {
+    margin-top: 10px; padding: 9px 11px; border-radius: 8px;
+    background: var(--surface-2); color: var(--text);
+    font-size: 13px; line-height: 1.5; word-break: break-word;
+  }
+  .current-step:empty { display: none; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: 999px; font-size: 12px;
+    background: var(--surface-2); color: var(--muted);
+  }
+  .chip .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .chip.pass { background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); }
+  .chip.fail { background: var(--danger-bg); color: var(--danger); }
+  .chip.blocked { background: var(--warn-bg); color: var(--warn); }
+
+  .result-summary { font-size: 14px; font-weight: 600; margin-top: 4px; }
+  .result-summary .big { font-size: 24px; font-weight: 700; letter-spacing: -.02em; margin-right: 4px; }
+  .status-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+
+  /* ---------- 导入 ---------- */
+  .dropzone {
+    display: flex; align-items: center; gap: 12px;
+    border: 1.5px dashed var(--border-strong); border-radius: 10px;
+    padding: 14px 16px; background: var(--surface-2);
+    color: var(--muted); cursor: pointer;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .dropzone:hover, .dropzone.dragover { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 6%, var(--surface)); }
+  .dropzone .icon { width: 20px; height: 20px; color: var(--primary); }
+  .dropzone strong { display: block; font-size: 13px; font-weight: 600; color: var(--text); }
+  .dropzone span { font-size: 12px; color: var(--muted-2); }
+  .paste { margin-top: 10px; }
+  .paste summary { font-size: 12.5px; color: var(--info); cursor: pointer; user-select: none; }
+  .paste textarea, #importText {
+    width: 100%; margin-top: 8px; padding: 9px 10px; min-height: 96px; resize: vertical;
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: 8px;
+    font-family: var(--mono); font-size: 11.5px; line-height: 1.5;
+  }
+  .paste-actions { display: flex; gap: 8px; margin-top: 8px; }
+
+  .import-summary {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+    font-size: 12.5px; color: var(--muted); flex-wrap: wrap;
+  }
+  .group-nav { display: flex; align-items: center; gap: 4px; }
+  .group-nav span { font-family: var(--mono); font-size: 11.5px; color: var(--muted-2); min-width: 48px; text-align: center; }
+
+  .groups { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; max-height: 320px; overflow-y: auto; padding-right: 2px; }
+  .group {
+    border: 1px solid var(--border); border-radius: 9px; padding: 10px 11px;
+    background: var(--surface); transition: border-color .15s ease, background .15s ease;
+  }
+  .group.active { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 5%, var(--surface)); }
+  .group-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .group-url { font-family: var(--mono); font-size: 11.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .group-meta { font-size: 11.5px; color: var(--muted-2); margin-top: 2px; }
+  .group-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+  .group details { margin-top: 8px; }
+  .group summary { font-size: 11.5px; color: var(--info); cursor: pointer; }
+  .group ol { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 11.5px; line-height: 1.55; max-height: 150px; overflow-y: auto; }
+  .group li { margin-bottom: 3px; word-break: break-word; }
+  .group li .case-tag { color: var(--info); font-family: var(--mono); font-size: 10.5px; }
+  .group li .exp { color: var(--muted-2); }
+
+  /* ---------- Toast ---------- */
+  .toasts { position: fixed; bottom: 24px; right: 20px; z-index: 60; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  .toast {
+    min-width: 220px; max-width: 360px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 3px solid var(--info);
+    border-radius: 8px; box-shadow: var(--shadow-md);
+    padding: 10px 12px; font-size: 13px; color: var(--text);
+    animation: toast-in .2s ease-out;
+  }
+  .toast.pass { border-left-color: var(--primary); }
+  .toast.fail { border-left-color: var(--danger); }
+  @keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+  .locked { opacity: .65; pointer-events: none; }
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width: 1080px) {
+    .shell { grid-template-columns: minmax(0, 1fr); }
+    .status-card { position: static; }
+    .steps { max-height: none; }
+  }
+  @media (max-width: 640px) {
+    .app-bar { padding: 0 16px; height: 56px; }
+    .brand-sub { display: none; }
+    .env-chip { display: none; }
+    .shell { padding: 16px 16px 80px; gap: 14px; }
+    .card { padding: 16px; border-radius: 10px; }
+    .run-bar { position: sticky; bottom: 0; background: var(--surface); margin: 12px -16px -16px; padding: 12px 16px; border-radius: 0 0 10px 10px; }
+    .run-info { display: none; }
+    .run-bar .btn { width: 100%; }
+    .step-item { grid-template-columns: minmax(0, 1fr) 28px; gap: 8px; padding: 10px; }
+    .step-rail { display: none; }
+    .status-actions .btn { flex: 1; }
+    .toasts { left: 16px; right: 16px; bottom: 92px; }
+    .toast { max-width: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>AI 测试</h1>
-  <div class="hint">填被测地址和步骤，点开始。跑完会生成一份带截图的报告。</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6.5L4.8 18a2 2 0 0 0 1.7 3h11a2 2 0 0 0 1.7-3L14 9.5V3"/><path d="M7 14h10"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7V5z"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z"/><path d="M14 3v5h5"/></symbol>
+</svg>
 
-  <div class="panel">
-    <label>被测地址</label>
-    <input type="text" id="url" placeholder="https://example.com">
-  </div>
-
-  <div class="panel">
-    <div class="steps-head">
-      <span class="name">步骤和预期</span>
-      <button class="btn-add" onclick="addStep()">+ 加一步</button>
+<header class="app-bar">
+  <div class="brand">
+    <span class="brand-mark"><svg class="icon"><use href="#i-flask"/></svg></span>
+    <div>
+      <span class="brand-name">AI 测试控制台</span>
+      <span class="brand-sub">自然语言驱动 Web UI 自动化</span>
     </div>
-    <div id="steps"></div>
   </div>
+  <div class="app-actions">
+    <span class="env-chip"><span class="env-dot"></span>本地 · <span id="envHost">127.0.0.1</span></span>
+    <button class="icon-btn" id="themeToggle" type="button" aria-label="切换深色模式">
+      <svg class="icon" id="themeIcon"><use href="#i-moon"/></svg>
+    </button>
+  </div>
+</header>
 
-  <button class="btn-run" id="runButton" onclick="submitRun()">开始测试</button>
-  <div id="progress"></div>
-</div>
+<main class="shell">
+  <section class="col-main">
+    <div class="card">
+      <div class="card-head">
+        <h2><span class="step-no">01</span> 被测地址</h2>
+        <span class="help">https / http</span>
+      </div>
+      <div class="field">
+        <label class="field-label" for="url">页面地址</label>
+        <div class="input-row">
+          <input id="url" type="url" placeholder="https://example.com" autocomplete="off" spellcheck="false" aria-describedby="urlHelp urlError">
+          <button class="btn ghost" id="openPage" type="button" disabled>
+            <svg class="icon"><use href="#i-external"/></svg> 打开
+          </button>
+        </div>
+        <div class="help" id="urlHelp">填完整地址，例如 http://127.0.0.1:8000/sandbox</div>
+        <div class="error" id="urlError" role="alert" hidden></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2><span class="step-no">02</span> 测试步骤 <span class="count-chip" id="stepCount">0 步</span></h2>
+        <div class="head-actions">
+          <button class="btn ghost sm" id="clearSteps" type="button" disabled>清空</button>
+          <button class="btn ghost sm" id="addStep" type="button">
+            <svg class="icon"><use href="#i-plus"/></svg> 添加步骤
+          </button>
+        </div>
+      </div>
+
+      <div class="error" id="stepsError" role="alert" hidden></div>
+
+      <div class="steps" id="steps"></div>
+
+      <div class="empty" id="stepsEmpty" hidden>
+        <svg class="icon"><use href="#i-file"/></svg>
+        <strong>还没有步骤</strong>
+        每条步骤写清楚「做什么」和「预期看到什么」，例如「在搜索框输入手机」→「出现搜索结果列表」。
+      </div>
+
+      <div class="run-bar">
+        <div class="run-info">将执行 <b id="runCount">0</b> 个步骤 · 生成带截图的 HTML 报告</div>
+        <button class="btn primary lg" id="runButton" type="button">
+          <svg class="icon"><use href="#i-play"/></svg>
+          <span id="runLabel">开始测试</span>
+          <kbd>⌘/Ctrl ↵</kbd>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="col-side">
+    <div class="card status-card" id="statusCard">
+      <div class="card-head">
+        <h2>运行状态</h2>
+        <span class="badge" id="statusBadge"><span class="dot"></span>空闲</span>
+      </div>
+
+      <div id="statusIdle">
+        <div class="empty">
+          <svg class="icon"><use href="#i-clock"/></svg>
+          <strong>等待运行</strong>
+          填好步骤后点「开始测试」，这里会实时显示当前步骤、耗时和结果。
+        </div>
+      </div>
+
+      <div id="statusRunning" hidden>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-meta">
+          <span id="progressText">第 0 / 0 步</span>
+          <span class="mono" id="elapsed">00:00</span>
+        </div>
+        <p class="current-step" id="currentStep" aria-live="polite"></p>
+        <div class="chips" id="liveChips"></div>
+      </div>
+
+      <div id="statusDone" hidden>
+        <div class="result-summary" id="resultSummary"></div>
+        <div class="chips" id="doneChips"></div>
+        <div class="status-actions">
+          <a class="btn primary" id="reportLink" href="#" target="_blank" rel="noopener">
+            <svg class="icon"><use href="#i-external"/></svg> 查看报告
+          </a>
+          <button class="btn ghost" id="rerun" type="button">再次运行</button>
+        </div>
+      </div>
+
+      <div id="statusFailed" hidden>
+        <div class="error" id="runError" role="alert"></div>
+        <div class="status-actions">
+          <button class="btn ghost" id="retry" type="button">重试</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card import-card">
+      <div class="card-head">
+        <h2>用例导入</h2>
+        <span class="help" id="importCounter">未导入</span>
+      </div>
+
+      <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="选择或拖入 JSON 用例文件">
+        <svg class="icon"><use href="#i-upload"/></svg>
+        <div>
+          <strong>拖入 JSON 文件</strong>
+          <span>或点击选择文件 · 自动解析并填表</span>
+        </div>
+        <input id="importFile" type="file" accept=".json,application/json" hidden>
+      </div>
+
+      <details class="paste" id="pasteBox">
+        <summary>或粘贴 JSON</summary>
+        <textarea id="importText" spellcheck="false" placeholder='{"url": "/sandbox", "steps": [{"desc": "点击普通按钮", "expect": "点击次数：1"}]}'></textarea>
+        <div class="paste-actions">
+          <button class="btn ghost sm" id="parseBtn" type="button">解析</button>
+          <button class="btn ghost sm" id="clearImport" type="button">清空</button>
+        </div>
+      </details>
+
+      <div class="error" id="importError" role="alert" hidden></div>
+
+      <div class="import-summary" id="importSummary" hidden>
+        <span id="importSummaryText"></span>
+        <span class="group-nav">
+          <button class="icon-btn" id="btnPrev" type="button" aria-label="上一组" disabled><svg class="icon"><use href="#i-left"/></svg></button>
+          <span id="groupCounter">1 / 1</span>
+          <button class="icon-btn" id="btnNext" type="button" aria-label="下一组" disabled><svg class="icon"><use href="#i-right"/></svg></button>
+        </span>
+      </div>
+
+      <div class="groups" id="importPreview"></div>
+    </div>
+  </aside>
+</main>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script>
-// 往列表里加一行步骤输入
-function addStep() {
-  const stepsBox = document.getElementById('steps');
+(function () {
+  'use strict';
 
-  const row = document.createElement('div');
-  row.className = 'step';
-
-  const num = document.createElement('span');
-  num.className = 'num';
-
-  const desc = document.createElement('input');
-  desc.type = 'text';
-  desc.className = 'desc';
-  desc.placeholder = '这一步做什么，比如：在搜索框输入手机';
-
-  const expect = document.createElement('input');
-  expect.type = 'text';
-  expect.className = 'expect';
-  expect.placeholder = '预期看到什么，比如：出现搜索结果列表';
-
-  const del = document.createElement('button');
-  del.className = 'btn-del';
-  del.textContent = '删除';
-  del.onclick = function () {
-    row.remove();
-    renumber();
+  const $ = function (id) { return document.getElementById(id); };
+  const state = {
+    running: false,
+    runStart: 0,
+    timer: null,
+    groups: [],
+    groupIndex: -1,
+    groupResults: {},
+    runningGroup: -1,
+    clearArmed: false,
+    clearTimer: null,
+    stepSeq: 0
   };
 
-  row.appendChild(num);
-  row.appendChild(desc);
-  row.appendChild(expect);
-  row.appendChild(del);
-  stepsBox.appendChild(row);
-
-  renumber();
-  desc.focus();
-}
-
-// 重新排步骤序号，删掉中间某行后编号不会断
-function renumber() {
-  const rows = document.querySelectorAll('#steps .step');
-  rows.forEach(function (row, index) {
-    row.querySelector('.num').textContent = index + 1;
-  });
-}
-
-// 收集页面上填的内容
-function collectSteps() {
-  const rows = document.querySelectorAll('#steps .step');
-  const steps = [];
-  rows.forEach(function (row) {
-    const desc = row.querySelector('.desc').value.trim();
-    const expect = row.querySelector('.expect').value.trim();
-    if (desc) {
-      steps.push({ desc: desc, expect: expect });
-    }
-  });
-  return steps;
-}
-
-async function submitRun() {
-  const url = document.getElementById('url').value.trim();
-  const steps = collectSteps();
-  const progress = document.getElementById('progress');
-
-  if (!url) {
-    alert('请填被测地址');
-    return;
-  }
-  if (steps.length === 0) {
-    alert('至少填一个步骤');
-    return;
-  }
-
-  const button = document.getElementById('runButton');
-  button.disabled = true;
-  progress.innerHTML = '<span class="running">正在提交…</span>';
-
-  let response;
-  try {
-    response = await fetch('/api/runs', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ url: url, steps: steps })
+  /* ---------------- 基础工具 ---------------- */
+  function escapeHtml(text) {
+    return String(text == null ? '' : text).replace(/[&<>"']/g, function (ch) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
     });
-  } catch (error) {
-    button.disabled = false;
-    progress.innerHTML = '<div class="err">提交失败，检查服务是否还在跑：' + error.message + '</div>';
-    return;
+  }
+  function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+  function show(el, visible) { if (el) el.hidden = !visible; }
+  function toast(message, type) {
+    const box = $('toasts');
+    const node = document.createElement('div');
+    node.className = 'toast ' + (type || '');
+    node.textContent = message;
+    box.appendChild(node);
+    setTimeout(function () { node.remove(); }, 4200);
+  }
+  function icon(name) { return '<svg class="icon"><use href="#i-' + name + '"/></svg>'; }
+
+  /* ---------------- 主题 ---------------- */
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem('ai_test_theme', theme); } catch (error) { /* 忽略 */ }
+    const label = theme === 'dark' ? '切换到浅色模式' : '切换到深色模式';
+    $('themeToggle').setAttribute('aria-label', label);
+    $('themeIcon').innerHTML = '<use href="#i-' + (theme === 'dark' ? 'sun' : 'moon') + '"/>';
+  }
+  function initTheme() {
+    let saved = 'light';
+    try { saved = localStorage.getItem('ai_test_theme') || 'light'; } catch (error) { /* 忽略 */ }
+    applyTheme(saved === 'dark' ? 'dark' : 'light');
+  }
+  $('themeToggle').addEventListener('click', function () {
+    applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  });
+
+  /* ---------------- 步骤编辑 ---------------- */
+  function autoGrow(el) {
+    el.style.height = 'auto';
+    const next = Math.min(el.scrollHeight, 120);
+    el.style.height = next + 'px';
+    el.style.overflowY = el.scrollHeight > 120 ? 'auto' : 'hidden';
   }
 
-  const data = await response.json();
-  if (!response.ok) {
-    button.disabled = false;
-    progress.innerHTML = '<div class="err">' + (data.detail || '提交失败') + '</div>';
-    return;
+  function addStep(desc, expect, focus) {
+    state.stepSeq += 1;
+    const id = state.stepSeq;
+    const node = document.createElement('div');
+    node.className = 'step-item';
+    node.innerHTML =
+      '<div class="step-rail"><span class="step-num">1</span></div>' +
+      '<div class="step-fields">' +
+        '<div class="field-mini"><label for="desc-' + id + '">做什么</label>' +
+          '<textarea id="desc-' + id + '" class="step-desc" rows="2" placeholder="例如：在搜索框输入手机"></textarea></div>' +
+        '<div class="field-mini"><label for="expect-' + id + '">预期</label>' +
+          '<textarea id="expect-' + id + '" class="step-expect" rows="2" placeholder="例如：出现搜索结果列表"></textarea></div>' +
+      '</div>' +
+      '<button class="icon-btn step-del" type="button" aria-label="删除步骤">' + icon('trash') + '</button>';
+
+    const descEl = node.querySelector('.step-desc');
+    const expectEl = node.querySelector('.step-expect');
+    descEl.value = desc || '';
+    expectEl.value = expect || '';
+
+    [descEl, expectEl].forEach(function (el) {
+      el.addEventListener('input', function () { autoGrow(el); updateCounts(); });
+    });
+    node.querySelector('.step-del').addEventListener('click', function () {
+      node.remove();
+      renumber();
+      updateCounts();
+    });
+
+    $('steps').appendChild(node);
+    renumber();
+    updateCounts();
+    autoGrow(descEl);
+    autoGrow(expectEl);
+    if (focus) descEl.focus();
+    return node;
   }
 
-  await poll(data.run_id);
-  button.disabled = false;
-}
+  function renumber() {
+    const rows = $('steps').querySelectorAll('.step-item');
+    rows.forEach(function (row, index) {
+      row.querySelector('.step-num').textContent = String(index + 1);
+      const del = row.querySelector('.step-del');
+      del.setAttribute('aria-label', '删除第 ' + (index + 1) + ' 步');
+    });
+  }
 
-// 每两秒问一次进度，直到任务结束
-async function poll(runId) {
-  const progress = document.getElementById('progress');
+  function collectSteps() {
+    return Array.prototype.map.call($('steps').querySelectorAll('.step-item'), function (row) {
+      return {
+        desc: row.querySelector('.step-desc').value.trim(),
+        expect: row.querySelector('.step-expect').value.trim()
+      };
+    });
+  }
 
-  while (true) {
-    let state;
+  function updateCounts() {
+    const rows = $('steps').querySelectorAll('.step-item').length;
+    const valid = collectSteps().filter(function (step) { return step.desc; }).length;
+    $('stepCount').textContent = rows + ' 步';
+    $('runCount').textContent = String(valid);
+    show($('stepsEmpty'), rows === 0);
+    if (valid > 0) setStepsError('');
+    $('clearSteps').disabled = rows === 0;
+    if (rows === 0) resetClearConfirm();
+  }
+
+  function clearAllSteps() {
+    $('steps').innerHTML = '';
+    updateCounts();
+  }
+
+  function resetClearConfirm() {
+    state.clearArmed = false;
+    if (state.clearTimer) { clearTimeout(state.clearTimer); state.clearTimer = null; }
+    $('clearSteps').textContent = '清空';
+  }
+
+  $('addStep').addEventListener('click', function () { addStep('', '', true); });
+
+  $('clearSteps').addEventListener('click', function () {
+    if (!state.clearArmed) {
+      state.clearArmed = true;
+      $('clearSteps').textContent = '确认清空？';
+      state.clearTimer = setTimeout(resetClearConfirm, 3000);
+      return;
+    }
+    resetClearConfirm();
+    clearAllSteps();
+    toast('已清空步骤');
+  });
+
+  /* ---------------- 校验 ---------------- */
+  function setUrlError(message) {
+    const box = $('urlError');
+    box.textContent = message || '';
+    show(box, !!message);
+    $('url').setAttribute('aria-invalid', message ? 'true' : 'false');
+  }
+  function setStepsError(message) {
+    const box = $('stepsError');
+    box.textContent = message || '';
+    show(box, !!message);
+  }
+
+  function isValidUrl(value) {
+    return /^https?:\/\/\S+/i.test(value);
+  }
+
+  function validate() {
+    setUrlError('');
+    setStepsError('');
+    let ok = true;
+
+    const url = $('url').value.trim();
+    if (!url) {
+      setUrlError('请填写被测地址');
+      ok = false;
+    } else if (!isValidUrl(url)) {
+      setUrlError('地址需要以 http:// 或 https:// 开头');
+      ok = false;
+    }
+
+    if (collectSteps().filter(function (step) { return step.desc; }).length === 0) {
+      setStepsError('至少填写一个步骤（「做什么」不能为空）');
+      ok = false;
+    }
+
+    if (!ok) {
+      if ($('urlError').hidden === false) $('url').focus();
+      else $('steps').querySelector('.step-desc').focus();
+    }
+    return ok;
+  }
+
+  /* ---------------- URL 输入 ---------------- */
+  function syncOpenButton() {
+    $('openPage').disabled = !isValidUrl($('url').value.trim());
+  }
+  $('url').addEventListener('input', function () {
+    setUrlError('');
+    syncOpenButton();
+  });
+  $('url').addEventListener('blur', function () {
+    const value = $('url').value.trim();
+    if (value && !isValidUrl(value)) setUrlError('地址需要以 http:// 或 https:// 开头');
+  });
+  $('openPage').addEventListener('click', function () {
+    const url = $('url').value.trim();
+    if (isValidUrl(url)) window.open(url, '_blank', 'noopener');
+  });
+
+  /* ---------------- 运行状态 ---------------- */
+  function setBadge(kind, text) {
+    const badge = $('statusBadge');
+    badge.className = 'badge ' + (kind || '');
+    badge.innerHTML = '<span class="dot"></span>' + escapeHtml(text);
+  }
+
+  function showStatus(name) {
+    show($('statusIdle'), name === 'idle');
+    show($('statusRunning'), name === 'running');
+    show($('statusDone'), name === 'done');
+    show($('statusFailed'), name === 'failed');
+  }
+
+  function setRunButton(running) {
+    const btn = $('runButton');
+    btn.disabled = running;
+    $('runLabel').textContent = running ? '运行中…' : '开始测试';
+    $('url').disabled = running;
+    $('addStep').disabled = running;
+    $('clearSteps').disabled = running || $('steps').querySelectorAll('.step-item').length === 0;
+    $('steps').querySelectorAll('textarea, button').forEach(function (el) { el.disabled = running; });
+    $('steps').classList.toggle('locked', running);
+  }
+
+  function startTimer() {
+    state.runStart = Date.now();
+    stopTimer();
+    $('elapsed').textContent = '00:00';
+    state.timer = setInterval(function () {
+      const total = Math.floor((Date.now() - state.runStart) / 1000);
+      const mm = String(Math.floor(total / 60)).padStart(2, '0');
+      const ss = String(total % 60).padStart(2, '0');
+      $('elapsed').textContent = mm + ':' + ss;
+    }, 1000);
+  }
+  function stopTimer() {
+    if (state.timer) { clearInterval(state.timer); state.timer = null; }
+  }
+
+  function renderChips(container, results) {
+    const stats = { pass: 0, fail: 0, blocked: 0 };
+    (results || []).forEach(function (item) {
+      if (stats[item.status] != null) stats[item.status] += 1;
+    });
+    container.innerHTML =
+      '<span class="chip pass"><span class="dot"></span>通过 ' + stats.pass + '</span>' +
+      '<span class="chip fail"><span class="dot"></span>失败 ' + stats.fail + '</span>' +
+      '<span class="chip blocked"><span class="dot"></span>阻断 ' + stats.blocked + '</span>';
+  }
+
+  function renderRunning(runState) {
+    showStatus('running');
+    setBadge('running', '运行中');
+    const total = runState.total || 0;
+    const completed = (runState.results || []).length;
+    const percent = total ? Math.min(100, Math.round((completed / total) * 100)) : 0;
+    $('progressFill').style.width = percent + '%';
+    $('progressBar').setAttribute('aria-valuenow', String(percent));
+
+    if (!runState.current) {
+      $('progressText').textContent = '正在启动浏览器…';
+      $('currentStep').textContent = '准备中，马上开始执行第一步';
+    } else {
+      $('progressText').textContent = '第 ' + runState.current + ' / ' + total + ' 步';
+      $('currentStep').textContent = runState.current_desc ? ('正在执行：' + runState.current_desc) : '执行中…';
+    }
+    renderChips($('liveChips'), runState.results);
+  }
+
+  function renderDone(runId, runState) {
+    stopTimer();
+    showStatus('done');
+    const summary = runState.summary || { total: 0, pass: 0, fail: 0, blocked: 0, skipped: 0 };
+    setBadge('pass', '已完成');
+    $('resultSummary').innerHTML =
+      '<span class="big">' + summary.pass + '</span> / ' + summary.total + ' 步通过' +
+      (summary.blocked ? '，' + summary.blocked + ' 步阻断' : '') +
+      (summary.fail ? '，' + summary.fail + ' 步失败' : '');
+    $('doneChips').innerHTML =
+      '<span class="chip pass"><span class="dot"></span>通过 ' + summary.pass + '</span>' +
+      '<span class="chip fail"><span class="dot"></span>失败 ' + summary.fail + '</span>' +
+      '<span class="chip blocked"><span class="dot"></span>阻断 ' + summary.blocked + '</span>' +
+      (summary.skipped ? '<span class="chip"><span class="dot"></span>跳过 ' + summary.skipped + '</span>' : '');
+    $('reportLink').href = '/runs/' + runId + '/report.html';
+  }
+
+  function renderFailed(message) {
+    stopTimer();
+    showStatus('failed');
+    setBadge('fail', '失败');
+    $('runError').textContent = message || '执行出错';
+  }
+
+  /* ---------------- 运行流程 ---------------- */
+  async function submitRun() {
+    if (state.running) return;
+    if (!validate()) return;
+
+    const url = $('url').value.trim();
+    const steps = collectSteps().filter(function (step) { return step.desc; });
+
+    state.running = true;
+    state.runningGroup = state.groupIndex;
+    setRunButton(true);
+    showStatus('running');
+    setBadge('running', '提交中');
+    $('progressFill').style.width = '0%';
+    $('progressText').textContent = '正在提交…';
+    $('currentStep').textContent = '';
+    $('liveChips').innerHTML = '';
+    startTimer();
+
     try {
-      const response = await fetch('/api/runs/' + runId);
-      state = await response.json();
+      const response = await fetch('/api/runs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: url, steps: steps })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || '提交失败');
+      await poll(data.run_id);
     } catch (error) {
-      progress.innerHTML = '<div class="err">查进度失败：' + error.message + '</div>';
-      return;
+      renderFailed(error.message);
+      toast('执行出错：' + error.message, 'fail');
+    } finally {
+      state.running = false;
+      setRunButton(false);
+      stopTimer();
     }
-
-    if (state.status === 'running') {
-      progress.innerHTML = '<span class="running">正在跑第 ' + state.current + '/' + state.total +
-        ' 步：' + escapeHtml(state.current_desc) + '</span>';
-      await sleep(2000);
-      continue;
-    }
-
-    if (state.status === 'failed') {
-      progress.innerHTML = '<div class="err">执行出错：' + escapeHtml(state.error) + '</div>';
-      return;
-    }
-
-    const summary = state.summary;
-    progress.innerHTML =
-      '<div class="result-line">完成。共 ' + summary.total + ' 步，' +
-      '通过 ' + summary.pass + '，失败 ' + summary.fail + '，' +
-      '阻断 ' + summary.blocked + '，跳过 ' + summary.skipped + '。</div>' +
-      '<a href="/runs/' + runId + '/report.html" target="_blank">打开报告</a>';
-    return;
   }
-}
 
-function sleep(milliseconds) {
-  return new Promise(function (resolve) { setTimeout(resolve, milliseconds); });
-}
+  async function poll(runId) {
+    while (true) {
+      let runState;
+      try {
+        const response = await fetch('/api/runs/' + runId);
+        runState = await response.json();
+      } catch (error) {
+        renderFailed('查询进度失败：' + error.message);
+        return;
+      }
 
-// 服务端返回的文字可能带特殊字符，塞进 html 前先转义
-function escapeHtml(text) {
-  const div = document.createElement('div');
-  div.textContent = text == null ? '' : String(text);
-  return div.innerHTML;
-}
+      if (runState.status === 'running') {
+        renderRunning(runState);
+        await sleep(1500);
+        continue;
+      }
 
-// 默认给三个空行，省得每次都要手动点加号
-addStep();
-addStep();
-addStep();
+      if (runState.status === 'failed') {
+        renderFailed(runState.error || '执行出错');
+        finishGroupRun(runId, runState);
+        return;
+      }
+
+      renderDone(runId, runState);
+      finishGroupRun(runId, runState);
+      return;
+    }
+  }
+
+  $('runButton').addEventListener('click', submitRun);
+  $('rerun').addEventListener('click', submitRun);
+  $('retry').addEventListener('click', submitRun);
+
+  /* ---------------- 用例导入 ---------------- */
+  function normalizeCases(data) {
+    let list;
+    if (Array.isArray(data)) list = data;
+    else if (data && Array.isArray(data.cases)) list = data.cases;
+    else if (data && Array.isArray(data.runs)) list = data.runs;
+    else if (data && data.url && Array.isArray(data.steps)) list = [data];
+    else throw new Error('无法识别的结构：需要 {url, steps}、数组、{"cases":[...]} 或 {"runs":[...]}');
+
+    return list.map(function (item, index) {
+      if (!item || typeof item !== 'object') throw new Error('第 ' + (index + 1) + ' 条不是对象');
+      return {
+        id: item.id || ('CASE-' + (index + 1)),
+        title: item.title || item.name || ('用例 ' + (index + 1)),
+        url: item.url || '',
+        steps: (item.steps || []).map(function (step) {
+          return { desc: String(step.desc || ''), expect: String(step.expect || '') };
+        })
+      };
+    });
+  }
+
+  function groupCases(cases) {
+    const order = [];
+    const groups = {};
+    cases.forEach(function (item) {
+      const url = item.url || '';
+      if (!groups[url]) {
+        groups[url] = { url: url, cases: [], steps: [] };
+        order.push(url);
+      }
+      const group = groups[url];
+      group.cases.push({ id: item.id, title: item.title });
+      item.steps.forEach(function (step) {
+        group.steps.push({ desc: step.desc, expect: step.expect, caseId: item.id });
+      });
+    });
+    return order.map(function (url) { return groups[url]; });
+  }
+
+  function setImportError(message) {
+    const box = $('importError');
+    box.textContent = message || '';
+    show(box, !!message);
+  }
+
+  function parseImport() {
+    setImportError('');
+    const text = $('importText').value.trim();
+    if (!text) { setImportError('请先选择文件或粘贴 JSON。'); return; }
+
+    let data;
+    try { data = JSON.parse(text); } catch (error) { setImportError('JSON 解析失败：' + error.message); return; }
+
+    let cases;
+    try { cases = normalizeCases(data); } catch (error) { setImportError(error.message); return; }
+    if (!cases.length) { setImportError('没有解析到任何用例。'); return; }
+
+    state.groups = groupCases(cases);
+    state.groupIndex = -1;
+    state.groupResults = {};
+    selectGroup(0, { scroll: true });
+
+    const totalSteps = state.groups.reduce(function (sum, group) { return sum + group.steps.length; }, 0);
+    toast('已解析 ' + cases.length + ' 条用例，合并为 ' + state.groups.length + ' 组、' + totalSteps + ' 步');
+  }
+
+  function selectGroup(index, options) {
+    if (!state.groups.length) return;
+    if (index < 0) index = 0;
+    if (index >= state.groups.length) index = state.groups.length - 1;
+
+    state.groupIndex = index;
+    fillFormWithGroup(state.groups[index], options || {});
+    updateGroupNav();
+    renderGroups();
+  }
+
+  function stepGroup(delta) {
+    if (state.groupIndex < 0) return;
+    selectGroup(state.groupIndex + delta, { scroll: true });
+  }
+
+  function updateGroupNav() {
+    const group = state.groups[state.groupIndex];
+    const totalSteps = state.groups.reduce(function (sum, item) { return sum + item.steps.length; }, 0);
+    const totalCases = state.groups.reduce(function (sum, item) { return sum + item.cases.length; }, 0);
+
+    $('importCounter').textContent = '第 ' + (state.groupIndex + 1) + ' / ' + state.groups.length + ' 组';
+    $('importSummaryText').textContent =
+      state.groups.length + ' 组 · ' + totalCases + ' 条用例 · ' + totalSteps + ' 步';
+    $('groupCounter').textContent = (state.groupIndex + 1) + ' / ' + state.groups.length;
+    $('btnPrev').disabled = state.groupIndex <= 0;
+    $('btnNext').disabled = state.groupIndex >= state.groups.length - 1;
+    show($('importSummary'), true);
+    show($('pasteBox'), true);
+  }
+
+  function fillFormWithGroup(group, options) {
+    let target = group.url || '';
+    if (target.charAt(0) === '/') target = location.origin + target;
+    $('url').value = target;
+    syncOpenButton();
+    setUrlError('');
+    setStepsError('');
+
+    $('steps').innerHTML = '';
+    group.steps.forEach(function (step) { addStep(step.desc, step.expect); });
+    if (!group.steps.length) addStep();
+    updateCounts();
+
+    if (options.scroll) {
+      document.querySelector('.col-main').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  function resultForGroup(index) {
+    return state.groupResults[index];
+  }
+
+  function renderGroups() {
+    const box = $('importPreview');
+    box.innerHTML = '';
+    if (!state.groups.length) { show(box, false); return; }
+    show(box, true);
+
+    state.groups.forEach(function (group, index) {
+      const result = resultForGroup(index);
+      const card = document.createElement('div');
+      card.className = 'group' + (index === state.groupIndex ? ' active' : '');
+
+      const statusChip = result
+        ? '<span class="chip ' + result.cls + '"><span class="dot"></span>' + escapeHtml(result.label) + '</span>'
+        : '';
+
+      card.innerHTML =
+        '<div class="group-top">' +
+          '<span class="group-url" title="' + escapeHtml(group.url) + '">' + escapeHtml(group.url || '（未填 URL）') + '</span>' +
+          statusChip +
+        '</div>' +
+        '<div class="group-meta">' + group.cases.length + ' 条用例 · ' + group.steps.length + ' 步</div>' +
+        '<div class="group-actions">' +
+          '<button class="btn ghost sm group-fill" type="button">填入表单</button>' +
+          '<details><summary>步骤 ' + group.steps.length + '</summary><ol>' +
+            group.steps.map(function (step) {
+              return '<li><span class="case-tag">[' + escapeHtml(step.caseId) + ']</span> ' +
+                escapeHtml(step.desc) +
+                (step.expect ? '<span class="exp"> → ' + escapeHtml(step.expect) + '</span>' : '') + '</li>';
+            }).join('') +
+          '</ol></details>' +
+        '</div>';
+
+      card.querySelector('.group-fill').addEventListener('click', function () {
+        selectGroup(index, { scroll: true });
+      });
+
+      box.appendChild(card);
+    });
+  }
+
+  function verdictOf(runState) {
+    if (runState.status === 'failed') return { label: '失败', cls: 'fail' };
+    const statuses = (runState.results || []).map(function (item) { return item.status; });
+    if (statuses.length && statuses.every(function (item) { return item === 'pass'; })) {
+      return { label: '通过', cls: 'pass' };
+    }
+    if (statuses.indexOf('blocked') >= 0) return { label: '阻断', cls: 'blocked' };
+    return { label: '失败', cls: 'fail' };
+  }
+
+  function finishGroupRun(runId, runState) {
+    if (state.runningGroup < 0 || !state.groups[state.runningGroup]) return;
+
+    const verdict = verdictOf(runState);
+    state.groupResults[state.runningGroup] = {
+      label: verdict.label,
+      cls: verdict.cls,
+      report: '/runs/' + runId + '/report.html'
+    };
+
+    const finished = state.runningGroup;
+    const next = state.runningGroup + 1;
+    state.runningGroup = -1;
+    renderGroups();
+
+    if (runState.status === 'failed') {
+      toast('第 ' + (finished + 1) + ' 组执行出错，可直接重试', 'fail');
+      return;
+    }
+
+    if (next < state.groups.length) {
+      selectGroup(next, { scroll: false });
+      toast('第 ' + (finished + 1) + ' 组' + verdict.label + '，已自动填入第 ' + (next + 1) + ' 组', verdict.cls);
+    } else {
+      toast('全部 ' + state.groups.length + ' 组执行完毕', verdict.cls);
+    }
+  }
+
+  function readJsonFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function () {
+      $('importText').value = String(reader.result || '');
+      parseImport();
+    };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  $('importFile').addEventListener('change', function (event) {
+    readJsonFile(event.target.files && event.target.files[0]);
+  });
+
+  $('dropzone').addEventListener('click', function () { $('importFile').click(); });
+  $('dropzone').addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); $('importFile').click(); }
+  });
+  ['dragenter', 'dragover'].forEach(function (name) {
+    $('dropzone').addEventListener(name, function (event) {
+      event.preventDefault();
+      $('dropzone').classList.add('dragover');
+    });
+  });
+  ['dragleave', 'drop'].forEach(function (name) {
+    $('dropzone').addEventListener(name, function (event) {
+      event.preventDefault();
+      $('dropzone').classList.remove('dragover');
+    });
+  });
+  $('dropzone').addEventListener('drop', function (event) {
+    const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+    if (file) readJsonFile(file);
+  });
+
+  $('parseBtn').addEventListener('click', parseImport);
+  $('clearImport').addEventListener('click', function () {
+    state.groups = [];
+    state.groupIndex = -1;
+    state.groupResults = {};
+    $('importText').value = '';
+    setImportError('');
+    show($('importSummary'), false);
+    $('importPreview').innerHTML = '';
+    $('importCounter').textContent = '未导入';
+    toast('已清空导入');
+  });
+  $('importText').addEventListener('paste', function () {
+    setTimeout(parseImport, 60);
+  });
+  $('btnPrev').addEventListener('click', function () { stepGroup(-1); });
+  $('btnNext').addEventListener('click', function () { stepGroup(1); });
+
+  /* ---------------- 键盘 ---------------- */
+  function isTyping() {
+    const el = document.activeElement;
+    return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+  }
+  document.addEventListener('keydown', function (event) {
+    if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+      event.preventDefault();
+      submitRun();
+      return;
+    }
+    if (event.key === '/' && !isTyping()) {
+      event.preventDefault();
+      $('url').focus();
+    }
+  });
+
+  /* ---------------- 初始化 ---------------- */
+  initTheme();
+  $('envHost').textContent = location.host || '127.0.0.1';
+  addStep();
+  syncOpenButton();
+})();
 </script>
 </body>
 </html>
