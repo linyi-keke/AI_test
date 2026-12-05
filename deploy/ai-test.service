@@ -1,0 +1,34 @@
+[Unit]
+Description=AI_test - LLM-driven web UI testing
+Documentation=file:///opt/ai-test/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=aitest
+Group=aitest
+WorkingDirectory=/opt/ai-test
+
+# 模型 key、模型名等；权限 600，只有 root 能读
+EnvironmentFile=/etc/ai-test.env
+
+# Playwright 的浏览器和临时文件都放项目内，避免占用 /tmp（Alinux3 的 /tmp 是 tmpfs，吃内存）
+Environment=TMPDIR=/opt/ai-test/.runtime-tmp
+Environment=PLAYWRIGHT_BROWSERS_PATH=/opt/ai-test/.browsers
+Environment=PYTHONUNBUFFERED=1
+
+ExecStart=/opt/ai-test/.venv/bin/python run.py --host 127.0.0.1 --port 8000
+
+# 崩了自动拉起；正常停止时一并收掉 Chromium 子进程
+Restart=always
+RestartSec=3
+TimeoutStopSec=20
+KillMode=control-group
+
+# 可选：2 GB 机器上先于整机 OOM 杀掉服务，避免系统失去响应。
+# 代价是一次运行可能被中断，按需打开。
+#MemoryMax=1600M
+
+[Install]
+WantedBy=multi-user.target

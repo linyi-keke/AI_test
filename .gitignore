@@ -8,5 +8,15 @@
 .runtime-tmp/
 .idea/
 runs/
+data/
+*.db
+*.db-wal
+*.db-shm
+*.key
+*.bak-v*
+*.tar.gz
 __pycache__/
 *.pyc
+
+# 个人文档，不随仓库发布
+面试讲解稿.md

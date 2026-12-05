@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>首页 · 轻测</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar"></header>
+
+<main class="page">
+  <header class="greeting rise">
+    <div class="date" id="greetDate"></div>
+    <h1>
+      <span id="greetText">你好，</span><span class="name"><span id="greetName">同学</span>
+        <svg viewBox="0 0 120 12" preserveAspectRatio="none" fill="none" aria-hidden="true">
+          <path d="M2 8c12-7 22 3 36-2s26 5 40-2 26 3 40-1" stroke="#FF8A5C" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </span>
+    </h1>
+    <p class="sub" id="greetSub">把回归测试，变成点几下的事。</p>
+  </header>
+
+  <div class="module-grid">
+    <a class="module-card m-purple rise" href="/sets" style="--delay:45ms">
+      <div class="module-top">
+        <span class="mascot purple" aria-hidden="true"></span>
+        <span class="chip">可用</span>
+      </div>
+      <h3>用例集管理</h3>
+      <p>按集管理用例，步骤和预期写得清清楚楚。</p>
+      <span class="module-go">进入
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+      </span>
+    </a>
+
+    <div class="module-card m-coral is-soon rise" role="button" tabindex="0" aria-disabled="true"
+         style="--delay:90ms" data-soon="UI 快速检测正在接入新引擎，先用「用例集管理」跑一条吧。">
+      <div class="module-top">
+        <span class="mascot coral shy" aria-hidden="true"></span>
+        <span class="chip ghost">迁移中</span>
+      </div>
+      <h3>UI 快速检测</h3>
+      <p>填个地址，临时跑一次，不用先建用例。</p>
+      <span class="module-go">下一版接回</span>
+    </div>
+
+    <div class="module-card m-sun is-soon rise" role="button" tabindex="0" aria-disabled="true"
+         style="--delay:135ms" data-soon="移动端测试还在开发中，先在桌面端跑一轮吧。">
+      <div class="module-top">
+        <span class="mascot sun shy" aria-hidden="true"></span>
+        <span class="chip ghost">开发中</span>
+      </div>
+      <h3>移动端测试</h3>
+      <p>同一套用例，换到手机屏幕再跑一遍。</p>
+      <span class="module-go">敬请期待</span>
+    </div>
+
+    <div class="module-card m-mint is-soon rise" role="button" tabindex="0" aria-disabled="true"
+         style="--delay:180ms" data-soon="定时任务还在开发中，暂时手动跑一次吧。">
+      <div class="module-top">
+        <span class="mascot ink shy" aria-hidden="true"></span>
+        <span class="chip ghost">开发中</span>
+      </div>
+      <h3>定时任务</h3>
+      <p>每天几点自动跑，跑完把结果告诉你。</p>
+      <span class="module-go">敬请期待</span>
+    </div>
+  </div>
+
+  <a class="tool-card rise" href="/login-state" style="--delay:225ms">
+    <span class="tool-card-icon" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="4.2"/><path d="M11 11l8.5 8.5M16 16l2.5-2.5M18.5 18.5l2-2"/></svg>
+    </span>
+    <span class="tool-card-main">
+      <strong>登录态管理</strong>
+      <span class="tool-card-sub" id="loginStateSub">保存一次登录，用例按需复用 Cookie / localStorage。</span>
+    </span>
+    <span class="tool-card-meta" id="loginStateMeta"></span>
+    <svg class="tool-card-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+  </a>
+</main>
+
+<script src="/static/common.js"></script>
+<script src="/static/home.js"></script>
+</body>
+</html>

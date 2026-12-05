@@ -28,7 +28,19 @@ def _check_blocked_by_rule(summary):
                     "当前执行器不自动破解验证码，请人工完成或改用测试环境"
                 )
 
-        captcha_text = summary.get("text") or ""
+        for frame_url in summary.get("frame_urls") or []:
+            lower_url = str(frame_url).lower()
+            for word in config.CAPTCHA_URL_KEYWORDS:
+                if word in lower_url:
+                    return (
+                        f"目标站点要求人机验证（iframe 地址命中「{word}」），"
+                        "当前执行器不自动破解验证码，请人工完成或改用测试环境"
+                    )
+
+        # 验证码弹窗经常在 iframe 里，必须把 frame_text 一起检查
+        captcha_text = (
+            (summary.get("text") or "") + "\n" + (summary.get("frame_text") or "")
+        )
         for word in config.CAPTCHA_KEYWORDS:
             if word in captcha_text:
                 return (
@@ -40,11 +52,21 @@ def _check_blocked_by_rule(summary):
         return ""
 
     url = summary["url"].lower()
+    page_title = summary.get("title") or ""
+    page_text = summary.get("text") or ""
+
+    # 风控/访问限制页：换 IP、稍后重试或换测试环境，不是继续点页面能解决的
+    for word in config.ACCESS_BLOCK_KEYWORDS:
+        if word in page_text or word.lower() in page_title.lower():
+            return (
+                f"目标站点限制了访问（命中「{word}」），"
+                "当前网络可能触发了风控，请稍后重试或更换测试环境"
+            )
+
     for word in config.LOGIN_URL_KEYWORDS:
         if word in url:
             return f"页面跳转到了登录地址：{summary['url']}"
 
-    page_text = summary.get("text") or ""
     for word in config.ERROR_KEYWORDS:
         if word in page_text:
             return f"页面上出现异常提示文字：{word}"
@@ -52,8 +74,11 @@ def _check_blocked_by_rule(summary):
     return ""
 
 
-async def run_step(page, step, step_dir):
+async def run_step(page, step, step_dir, settings=None):
     """执行一个步骤，返回这一步的完整结果。
+
+    settings 是本次运行的模型配置，直接透传给 llm；
+    其他阈值仍然走 config，属于工具本身的固定参数。
 
     结果里既有截图路径，也有每一步动作的记录，还有阻断原因，
     报告直接拿这个结果渲染，不需要再回头查别的东西。
@@ -74,10 +99,12 @@ async def run_step(page, step, step_dir):
     before_path = step_dir / "before.png"
     await browser.take_screenshot(page, before_path)
 
-    started_at = time.time()
+    started_at = time.monotonic()
+    deadline = started_at + config.MAX_STEP_SECONDS
     actions = []  # 给报告看的动作记录
     history_lines = []  # 给模型看的动作历史
     blocked_reason = ""
+    blocked_is_environment = False
     finished = False
 
     # 弹窗日志在整个步骤里累计，不再每轮清空。
@@ -91,7 +118,7 @@ async def run_step(page, step, step_dir):
 
     for round_no in range(1, config.MAX_ACTION_ROUNDS + 1):
         # 第一道闸门：单步骤总时长
-        if time.time() - started_at > config.MAX_STEP_SECONDS:
+        if time.monotonic() > deadline:
             blocked_reason = f"这一步超过 {config.MAX_STEP_SECONDS} 秒还没做完"
             break
 
@@ -103,6 +130,7 @@ async def run_step(page, step, step_dir):
         rule_block = _check_blocked_by_rule(summary)
         if rule_block:
             blocked_reason = rule_block
+            blocked_is_environment = True
             break
 
         # 每轮动作前的截图，全存下来，报告里默认只展示首尾，中间可以展开看
@@ -118,6 +146,7 @@ async def run_step(page, step, step_dir):
                 history="\n".join(history_lines),
                 round_no=round_no,
                 max_rounds=config.MAX_ACTION_ROUNDS,
+                settings=settings,
             )
         except Exception as exc:
             # 模型调不通（网络断了之类），只结束这一步，不让整个任务挂掉。
@@ -146,8 +175,10 @@ async def run_step(page, step, step_dir):
         pages_before = set(page.context.pages)
         action_dialog_start = len(page.dialog_log)
 
-        # 真正去执行这个动作
-        ok, note = await browser.do_action(page, action, handles, value_handles)
+        # 真正去执行这个动作。deadline 会限制 wait/click_when 的最大等待
+        ok, note = await browser.do_action(
+            page, action, handles, value_handles, deadline=deadline
+        )
 
         # 等页面反应一下再进入下一轮，不然截到的还是动作前的画面
         await page.wait_for_timeout(config.ACTION_WAIT_MS)
@@ -270,9 +301,10 @@ async def run_step(page, step, step_dir):
         "after": str(after_path),
         "blocked": bool(blocked_reason),
         "blocked_reason": blocked_reason,
+        "fatal": blocked_is_environment,
         "actions": actions,
         "new_pages": all_new_pages,
         "dialogs": all_dialogs,
         "after_summary": after_summary,
-        "duration": round(time.time() - started_at, 1),
+        "duration": round(time.monotonic() - started_at, 1),
     }

@@ -1,42 +1,32 @@
-# AI_test：大模型驱动的 Web UI 自动化测试
+# 轻测：大模型驱动的 Web UI 自动化测试
 
-给一个被测地址和一组「步骤 → 预期」，系统自己开浏览器、看截图决定下一步操作，最后产出一份带截图的 HTML 报告。
+给一条用例写下「步骤 → 预期」，系统自己开浏览器、看截图决定下一步操作，最后产出一份带截图的 HTML 报告。
 
 不用写选择器，也不用维护脚本。页面改版后，重新描述一遍步骤即可。
 
-## 本次更新（2026-11-29）
+现在它是一个多用户 Web 应用：注册登录 → 建用例集 → 写用例 → 配置模型 → 一键运行 → 看报告。
 
-- 重做测试控制台：改为双栏工作区，左侧填地址与步骤，右侧常驻「运行状态」和「用例导入」；
-  运行中显示进度条、当前步骤、耗时和通过/失败/阻断统计，结束后直接打开报告。
-- 支持深色模式、`⌘/Ctrl + Enter` 运行、`/` 聚焦地址、字段内联校验和 Toast 提示；
-  1080px 以下自动改为单列，移动端底部吸附运行条。
-- 用例导入支持拖拽/选择 JSON 文件或直接粘贴，自动解析并按被测地址分组：
-  同一地址下所有用例的步骤合并成一次运行，不同地址分成多组，跑完一组自动切到下一组。
-  列表里回写每组的通过/失败/阻断状态和报告链接。
-- 新增本地自测沙箱 `/sandbox`：覆盖点击、输入、下拉、悬停、拖拽、进度条/倒计时、
-  弹窗、新标签页、动态 DOM、canvas，以及验证码/错误页/登录页等阻断场景。
-- 新增 39 条沙箱回归用例（`testcases/sandbox_cases.json`）和批量脚本
-  `testcases/run_sandbox_cases.py`，最近一次全量 39/39 符合预期。
-- 支持项目根目录 `.env` 配置；浏览器自动探测扩展到 Windows / macOS / Linux，优先复用系统 Chrome。
-- 修复：点击链接跳转期间读页面报错、跳转后截图空白、动态页面读取越界
-  （`list index out of range`）、点击触发跳转被误判为失败；报告增加阻断页面的地址和标题证据。
+## 本次更新（2026-12-05）
 
-## 上次更新（2026-11-28）
-
-- 新增 `click_when`：带可读数值的进度条/倒计时到指定值时，由代码轮询 DOM 并立即点击，不靠截图追时机。
-- 新增 `drag`：按住元素、分段移动、松开，移动间隔随机化，模拟人工拖拽节奏。
-- 新增验证码/人机验证检测：命中滑动拼图、安全验证等强特征词时直接标记为环境阻断，
-  不再空跑 8 轮或 120 秒；不尝试自动破解验证码。
-- 移除人工接管、暂停继续、自动成功检测和会话复用：遇到验证码统一早停阻断，
-  不再要求人工在流程中操作。
-- 新增 `click_text`：页面上可见、但没有进入元素列表的 `div`/`span` 按钮，按完整文字点击。
-- 新增 `scroll_to`：只把元素滚到可视区域，不触发点击，避免「找元素」变成「提前点元素」。
-- 动作阶段现在同时拿到「步骤描述」和「预期结果」，页面达到预期就停，不会反复操作。
-- 模型返回多个 JSON 对象或尾随说明时，只解析第一个完整对象，不再报 `Extra data`。
-- 断言遇到「元素从无到有」按出现/可见判断，不再误套视觉样式前后对比。
-- 修复链式弹窗：confirm 后延迟约 1 秒的 alert 不再被日志清理吞掉，动作历史也会告诉模型「弹窗已被系统自动关闭」。
-- 报告新增「实际动作」概览；「通过但有过程异常」显示为「通过（有提示）」，不再同时出现「通过」和「阻断」。
-- Windows 启动、临时目录、浏览器版本自动探测等兼容性修复。
+- 新增登录态管理：每个用户可保存多套 Cookie/localStorage（不同账号/环境）；
+  本机弹出 Chromium 让用户登录一次，加密落库，用例按需注入；登录 URL 和用例 URL
+  会按 Cookie 域名 / localStorage origin 做作用域校验。
+- 新增前置条件：自然语言描述（如"页面已经登录"），执行前由模型按截图和页面文字检查；
+  不满足直接阻断，不执行步骤，报告展示证据。
+- 新增依赖用例：编辑器从本用例集选择一条依赖；批次必须包含完整依赖链，按拓扑排序强制逐条执行；
+  依赖未通过时依赖方直接阻断，不启动浏览器。
+- 新增批量执行：用例集卡片 play 按钮 → 勾选用例弹窗 → 并行 2 条或逐条执行。
+- 新增统一执行页：顶部用例集概况 + 左侧本次用例卡 + 右侧选中用例步骤，单条/批量共用一套模板。
+- 新增批次表、批次进度聚合、`重跑失败项`（失败项及因依赖失败被阻断的用例，用当前用例内容）。
+- 调度从全局锁改为 FIFO 队列 + 2 个 worker；数据库 v4 自动迁移，升级前自动备份。
+- 新增 SQLite 落库：用户、会话、设置、用例集、用例、步骤、运行记录、步骤快照。
+- 新增注册/登录/退出和 30 天会话；所有数据按用户隔离，别人的资源一律 404。
+- 新增用例集与用例管理页面：新建、重命名、删除（软删除）、步骤增删排序。
+- 新增「系统设置」页：模型接口地址、API Key、模型名称、是否支持图片；
+  Key 只写不读，接口只返回末四位；带「测试连接」。
+- 报告和截图改为登录鉴权 + 归属校验，不再是公开静态目录。
+- 旧版「填地址 + 步骤直接跑」页面暂停使用，旧文件归档在 `prototype/legacy-quick.html`。
+- 原有执行引擎（Playwright + 两段提示词 + 断言纠正）保持不变。
 
 ## 能力
 
@@ -49,6 +39,7 @@
 | 鼠标悬停 | 元素被替换也能触发 |
 | 滚动到元素 | 只滚到可视区域，不触发点击 |
 | 拖拽 | 按住元素分段移动再松开，模拟人工节奏 |
+| 图标按钮 | 识别 lucide 图标（加号/减号/删除/购物车等），无文字按钮也能定位；`click_text("+")` 有图标兜底 |
 | 按数值条件点击 | 带可读数值的进度条/倒计时到指定值时代码轮询并立即点击，不靠截图追 |
 | 按键 / 滚动 / 等待 | 常规操作 |
 | 浏览器原生弹窗 | 记录内容，按步骤意图决定确定或取消，链式弹窗也能处理 |
@@ -58,6 +49,8 @@
 | 网络抖动 | 自动重试 3 次，间隔 3 秒、6 秒 |
 | 阻断检测 | 超时、连续相同动作、轮数用完、页面报错、跳登录页 |
 | 验证码检测 | 识别滑动拼图/人机验证页面，直接标记环境阻断，不尝试破解 |
+| 访问限制检测 | 识别“访问暂时受限 / 触发安全防护 / 请求过于频繁”等风控页，直接停止整条运行 |
+| 测试登录态 | 多套 Cookie/localStorage，按用例注入；按域名/origin 校验作用域 |
 
 ## 环境要求
 
@@ -89,17 +82,17 @@ python3 -m venv .venv
 > `python -m venv --without-pip .venv`，再执行
 > `python -m pip --python .venv\Scripts\python.exe install -r requirements.txt`。
 
-（可选）把配置写进项目根的 `.env`，启动时自动读取，不用每次 export：
-
-```bash
-LLM_API_KEY=你的 key
-```
-
-`.env` 已在 `.gitignore` 里，不会被提交。真实的环境变量优先级更高。
-
 ## 配置模型
 
-`app/config.py` 里默认读取环境变量，也可以用环境变量覆盖：
+首次启动后：
+
+1. 打开 <http://127.0.0.1:8000>，注册一个账号。
+2. 点右上角头像 →「系统设置」。
+3. 填接口地址（写到 `/chat/completions` 这一层）、API Key、模型名称，点「测试连接」再保存。
+
+配置按用户存在 `data/app.db` 的 `user_settings` 表里，接口不回传完整 Key。
+
+环境变量仍然可用，作为"没在页面上配置过"时的兜底：
 
 ```powershell
 $env:LLM_BASE_URL = "https://api.deepseek.com/chat/completions"
@@ -108,7 +101,13 @@ $env:LLM_MODEL    = "deepseek-flash"
 $env:LLM_SUPPORTS_VISION = "true"
 ```
 
+也可以把项目根目录的 `.env.example` 复制成 `.env` 再填，启动时自动加载（`.env` 已在 `.gitignore` 里，不会被提交）；已经 export 的环境变量优先。
+
 > 模型必须支持图片输入，否则「看截图判断」的核心思路失效。`deepseek-flash` 支持 text + image。
+> 本地网关（如 Ollama）不需要 Key 时，可以把 Key 留空，只填地址和模型名。
+
+> Key 归属规则：用户在设置页保存过接口地址后，只会使用该用户自己保存的 Key；
+> 部署级 `LLM_API_KEY` 只配环境变量里的默认地址，不会跟着用户自定义地址走。
 
 ## 启动
 
@@ -116,7 +115,18 @@ $env:LLM_SUPPORTS_VISION = "true"
 .\.venv\Scripts\python.exe run.py
 ```
 
-打开 <http://127.0.0.1:8000>，在左侧填地址和步骤，右侧查看运行状态和导入用例。
+打开 <http://127.0.0.1:8000>，会进入登录页；没有账号就先注册。
+
+首次使用顺序：
+
+1. 注册 / 登录。
+2. 首页点「用例集管理」→ 新建用例集（填被测地址）。
+3. 进集 → 新建用例 → 写步骤和预期。
+4. 右上角头像 →「系统设置」配置模型（只需一次）。
+5. 用例编辑页点「运行」，跳到执行页看进度；跑完点「打开报告」。
+   也可以在用例集卡片点 play，勾选多条用例并行/逐条执行。
+
+> 数据库升级（当前 v4）会自动备份到 `data/app.db.bak-v<旧版本>-<时间戳>`，迁移失败可直接用备份恢复。
 
 也可以直接用 uvicorn，但 **Windows 下不能带 `--reload` 或 `--workers`**：
 
@@ -135,7 +145,7 @@ Playwright 会报 `NotImplementedError`。`run.py` 默认不开 reload，并在 
 想亲眼看它操作，把 `app/config.py` 里的 `HEADLESS` 改成 `False`，或设置环境变量 `HEADLESS=false`。
 
 如果本机已经有 Chrome/Chromium，不想再下载一份，程序会自动探测 Playwright 已安装的
-Chromium 和系统 Chrome（Windows / macOS / Linux 都支持）。也可以手动指定：
+Chromium 和系统 Chrome。也可以手动指定：
 
 ```powershell
 $env:BROWSER_EXECUTABLE = "C:\Program Files\Google\Chrome\Application\chrome.exe"
@@ -143,35 +153,28 @@ $env:BROWSER_EXECUTABLE = "C:\Program Files\Google\Chrome\Application\chrome.exe
 
 都找不到时，再执行 `playwright install chromium`。
 
-## 测试控制台
+## 登录态管理（多套账号/环境）
 
-打开 <http://127.0.0.1:8000> 后：
+首页 →「登录态管理」，或直接打开 `/login-state`。
 
-- 左侧「被测地址」+「测试步骤」：每步写「做什么」「预期」；支持添加/删除、输入框自动增高，
-  步骤多时列表内部滚动，不会把开始按钮顶走。
-- 右侧「运行状态」：空闲 / 运行中 / 完成 / 失败四种状态；运行中显示进度条、
-  `第 x/y 步`、当前步骤和耗时，完成后显示统计和「查看报告」。
-- 右侧「用例导入」：拖入或选择 JSON，也可以粘贴；解析后按 URL 分组并自动填入第一组，
-  「上一组 / 下一组」切换；跑完自动填入下一组，不会自动执行。
-- 快捷键：`⌘/Ctrl + Enter` 运行，`/` 聚焦地址栏。
-- 右上角切换浅色/深色，选择记在 localStorage。
-- 校验错误显示在字段下方，不再使用浏览器 alert。
+1. 填名称（如「测试-管理员」）和登录地址；
+2. 点「打开登录页」，**这台机器上会弹出一个 Chromium 窗口**；
+3. 在窗口里自己完成登录（账密、短信、SSO 都行）；
+4. 回页面点「我已登录，保存登录态」；
+5. 保存的是 Cookie + localStorage，加密后写入 `login_states` 表，最多 10 套；
+6. 用例编辑页打开「使用登录态」，选择对应账号/环境。
 
-## 本地自测沙箱
+URL 作用域：
+- Cookie 按域名匹配（`app.test.com` 能用 `.test.com` 的 Cookie）；
+- localStorage 按 `scheme://host:port` 精确匹配；
+- 完全无交集不允许开启；只覆盖一部分时给警告；
+- 运行前还会再校验一次，不匹配直接阻断。
 
-`/sandbox` 是给执行器自己用的测试页，覆盖点击、输入、下拉、悬停、拖拽、
-按数值条件点击、键盘与滚动、弹窗、新标签页、动态 DOM、canvas 和阻断识别。
-每个操作旁边有确定的「状态文本」，可以直接拿来断言。
-
-- 主场景：<http://127.0.0.1:8000/sandbox>
-- 特殊场景：`?scene=captcha`（验证码）、`?scene=error`（系统繁忙）、
-  `?scene=login`（登录跳转）、`?scene=delayed`（白屏 2 秒）、
-  `?scene=dynamic`（元素频繁增删）、`?scene=tab`（新标签页内容）
-- 用例：`testcases/sandbox_cases.json`（39 条，6 组），说明见 `testcases/sandbox_cases.md`
-- 批量执行：`.venv/bin/python testcases/run_sandbox_cases.py`
-
-用例的导入与分组方式见上面的「测试控制台」小节。Sandbox 页面只放被测控件，
-不挂任何测试管理 UI。
+> 捕获必须运行在有桌面的 Windows 会话里；作为 Windows 服务/无桌面运行，或部署到远程 Linux 时，
+> 用户看不到服务器弹出的窗口，这条路径不可用（后续可做 storage_state 导入）。
+>
+> 加密密钥优先读 `LOGIN_STATE_KEY`；没有时自动生成 `data/login_state.key`。
+> 密钥丢失后旧登录态无法解密，需要重新登录保存。接口和日志都不会回显 Cookie 值。
 
 ## 写用例的建议
 
@@ -201,7 +204,7 @@ $env:BROWSER_EXECUTABLE = "C:\Program Files\Google\Chrome\Application\chrome.exe
 ## 工作流程
 
 ```
-提交 → 起跑 → 执行（截图 → 模型出动作 → 代码执行 → 再截图）→ 断言 → 收尾 → 回看
+点运行 → 起跑 → 执行（截图 → 模型出动作 → 代码执行 → 再截图）→ 断言 → 写库 → 看报告
 ```
 
 - 模型只输出动作和元素编号，不碰浏览器。
@@ -254,65 +257,161 @@ $env:BROWSER_EXECUTABLE = "C:\Program Files\Google\Chrome\Application\chrome.exe
 当结果已经达成、但执行过程有异常时，徽章显示「通过（有提示）」，下面列「执行过程提示」，
 而不是「阻断原因」。
 
+## 本地自测沙箱
+
+`/sandbox` 是给执行器自己用的静态控件页，覆盖点击、输入、下拉、悬停、拖拽、
+按数值条件点击、弹窗、新标签页、动态 DOM 和 canvas，每个控件旁边有确定的「状态文本」可以直接断言。
+新建用例集时把被测地址填成 `http://127.0.0.1:8000/sandbox` 就能拿它自测。
+
+- 主场景：<http://127.0.0.1:8000/sandbox>
+- 特殊场景：`?scene=captcha`（验证码）、`?scene=error`（系统繁忙）、
+  `?scene=login`（登录跳转）、`?scene=delayed`（白屏 2 秒）、
+  `?scene=dynamic`（元素频繁增删）、`?scene=tab`（新标签页内容）
+- 回归用例：`testcases/sandbox_cases.json`（39 条，6 组），说明见 `testcases/sandbox_cases.md`；
+  附带的 `testcases/run_sandbox_cases.py` 面向旧版 `/api/runs`，新版下未接入，只作回归素材
+
 ## 测试用例集
 
-`testcases/` 下有两套用例：
-
-**UI Test Automation Playground**（79 条，覆盖首页和 29 个练习页面）：
+`testcases/` 下附带一套针对 UI Test Automation Playground 的用例，共 79 条，
+覆盖首页和 29 个练习页面，包含 Excel、Markdown 和 JSON。
 
 - 用例说明：[testcases/README.md](testcases/README.md)
 - 主交付物：`testcases/UITAP测试用例.xlsx`
 - 重新生成：`python testcases/build_cases.py`
 
-**本地沙箱**（39 条，覆盖执行器现有能力）：
-
-- 用例：`testcases/sandbox_cases.json`，说明见 `testcases/sandbox_cases.md`
-- 批量执行：`.venv/bin/python testcases/run_sandbox_cases.py`
-- 脚本按 `expect_status` 判断预期（普通用例 `pass`，阻断用例 `blocked`），
-  结果保存到 `runs/sandbox_suite_<时间>.json`
+> 它们现在不会直接提交给 `/api/runs`（旧接口已下线），主要作为写用例和后续导入功能的素材。
 
 ## 代码结构
 
 | 文件 | 职责 |
 | --- | --- |
-| `app/config.py` | 配置和阈值 |
-| `app/models.py` | 接口请求结构 |
-| `app/browser.py` | 启动浏览器、截图、读页面、执行动作 |
+| `app/db.py` | SQLite 连接、建表、事务 |
+| `app/repo.py` | 数据访问层；每个查询都带 `owner_id`，含批次聚合 |
+| `app/security.py` | PBKDF2 密码哈希、会话令牌 |
+| `app/auth.py` | 注册 / 登录 / 退出 / 当前用户 |
+| `app/settings_store.py` | 每用户模型配置，Key 掩码与来源判断 |
+| `app/api_cases.py` | 用例集 / 用例接口 |
+| `app/api_login_states.py` | 登录态 CRUD、headed 捕获接口 |
+| `app/api_settings.py` | 设置读写、模型连接测试 |
+| `app/api_runs.py` | 创建运行、查进度、最近运行 |
+| `app/login_state.py` | URL 规范化、Cookie/localStorage 作用域匹配、storage_state 摘要 |
+| `app/login_state_crypto.py` | 登录态 Fernet 加密/解密与密钥文件 |
+| `app/login_capture.py` | 本机 headed Chromium 捕获会话、超时/关闭清理 |
+| `app/pages.py` | 页面登录守卫、运行产物鉴权 |
+| `app/config.py` | 兜底默认值与执行阈值 |
+| `app/browser.py` | 启动浏览器、截图、读页面、执行动作，支持注入 storage_state |
 | `app/llm.py` | 决定动作、判断预期两套提示词 |
 | `app/agent.py` | 单步骤动作循环 + 阻断判断 |
-| `app/runner.py` | 整体编排 |
+| `app/runner.py` | FIFO 队列 + 2 worker；登录态注入、依赖检查、逐条推进、出报告 |
 | `app/report.py` | 生成 HTML 报告 |
-| `app/main.py` | HTTP 接口 |
-| `run.py` | 本地启动入口（Windows 上自动避开 reload 坑） |
-| `static/index.html` | 测试控制台（运行、状态、用例导入） |
+| `app/main.py` | 应用入口、路由装配、启动恢复 |
+| `static/*.html` | 登录、首页、用例集、用例、编辑、登录态、设置、统一执行页 |
 | `static/sandbox.html` | 本地自测沙箱（7 个场景） |
+| `static/app.css` | 设计系统与全部页面样式 |
+| `static/common.js` | 顶栏、请求封装、Toast、弹窗、状态工具 |
 | `testcases/sandbox_cases.json` | 沙箱回归用例 |
-| `testcases/run_sandbox_cases.py` | 沙箱批量执行脚本 |
+| `run.py` | 本地启动入口（Windows 上自动避开 reload 坑） |
 
 ## 接口
 
+完整契约见 [docs/API约定.md](docs/API约定.md)。核心几组：
+
 ```http
-POST /api/runs
-{"url": "http://www.uitestingplayground.com/textinput",
- "steps": [{"desc": "在输入框输入 Button", "expect": "按钮文字变成 Button"}]}
+POST /api/auth/register|login|logout
+GET  /api/auth/me
+
+GET  /api/sets
+POST /api/sets
+GET  /api/sets/{id}/cases
+POST /api/sets/{id}/cases
+
+GET  /api/cases/{id}
+PUT  /api/cases/{id}
+POST /api/cases/{id}/runs
+
+POST /api/sets/{id}/runs          # 批量执行
+GET  /api/batches/{batch_id}
+POST /api/batches/{batch_id}/rerun
+
+GET  /api/runs/{run_id}
+GET  /api/settings
+PUT  /api/settings
+POST /api/settings/test
+
+GET    /api/login-states
+POST   /api/login-states/captures
+GET    /api/login-states/captures/{id}
+POST   /api/login-states/captures/{id}/save
+DELETE /api/login-states/captures/{id}
+PUT    /api/login-states/{id}
+DELETE /api/login-states/{id}
 ```
 
-返回 `{"run_id": "..."}`。之后轮询 `GET /api/runs/{run_id}`，报告地址是
-`/runs/{run_id}/report.html`。
+运行创建后返回 `run_id` 或 `batch_id`，前端每 1.5 秒轮询进度；
+报告地址是 `/runs/{run_id}/report.html`，需要登录且只能看自己的。
+
+## 自测
+
+接口层（不需要浏览器）：
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest tests.test_api tests.test_review_fixes tests.test_scheduler -v
+```
+
+端到端（会真的开浏览器，用一个本地假模型网关，不消耗真实 Key）：
+
+```powershell
+.\.venv\Scripts\python.exe tests\e2e_smoke.py
+# 批量执行：先起 tests/run_fake_model.py 和一句独立测试库的服务
+.\.venv\Scripts\python.exe tests\batch_e2e.py
+# 前置条件/依赖阻断
+.\.venv\Scripts\python.exe tests\precondition_e2e.py
+# 登录态捕获、加密、注入、缺失阻断（需要本机桌面会话）
+.\.venv\Scripts\python.exe tests\login_state_e2e.py
+# iframe 验证码识别 + 整条运行停止
+.\.venv\Scripts\python.exe tests\captcha_e2e.py
+# 访问受限/安全防护页 + 整条运行停止
+.\.venv\Scripts\python.exe tests\access_block_e2e.py
+# 纯图标加号识别与 click_text 兜底（真实站点）
+.\.venv\Scripts\python.exe tests\icon_plus_e2e.py
+```
+
+看界面设计：打开 `prototype/index.html` 或看 [docs/UI设计规范.md](docs/UI设计规范.md)；
+正式页面截图在 [docs/screenshots](docs/screenshots)。
 
 ## 已知边界
 
+- 单机单进程：默认 2 个 worker 并行，可用 `MAX_PARALLEL_RUNS` 调整；`HEADLESS=false` 时强制单并发
+- SQLite 单文件，适合单机 / 小团队；多实例部署要换 Postgres + 队列
+- 批次最多 20 条用例；等待队列上限 100，超过直接拒绝
+- 有前置依赖时批次强制逐条执行，不能并行
+- 依赖只在**同一批次**内生效：依赖用例必须一起勾选、先执行成功；不读历史批次
+- 页面条件检查是模型判断，不确定一律判不满足；登录态开关只注入已保存的 Cookie/localStorage，
+  不会自动完成登录，也不会复用其他用例的浏览器会话
+- 一条用例第一版只支持一个直接依赖
+- 运行开始后不能取消单条，只能等批次跑完或进程退出
+- 升级前 `runs/` 下的历史报告仍然留在磁盘上，但没有用户归属，未导入数据库，页面里看不到；
+  需要的话可以单独做一次导入
+- API Key 明文存放在本机 `data/app.db`（密码本身是哈希，Key 需要能还原去调用模型）；
+  建议限制目录权限、服务只监听内网，后续可接系统密钥库
+- 没有找回密码 / 邮箱验证；内网自用开放注册
 - 不支持文件上传（浏览器安全限制）
 - 不穿透 Shadow DOM / iframe
 - `prompt` 弹窗只能提交空值
 - 原生弹窗截图拍不到，只有文字记录
 - 新标签页只记录地址和截图，不会切过去继续操作
-- 不做登录态复用
-- 合并运行（同一地址下多条用例）共用一个浏览器页面，前面的步骤可能影响后面的页面状态
+- 登录态捕获必须在本机有桌面的 Windows 会话里运行；远程/服务化部署看不到弹窗，需要另做导入
+- 登录态注入不等于浏览器会话共享：每个 run 仍是全新 context，只是带着 Cookie/localStorage；
+  同一账号并行跑多条用例，业务数据仍可能互相影响
+- Cookie 会过期；平台不自动续期，失效后由页面前置条件或步骤失败暴露
+- 加密密钥丢失后，已保存的登录态无法解密，只能重新登录保存
+- 一条用例只能使用一套登录态，不能在中途切换账号；跨角色流程请拆成两条用例 + 依赖
 - 多选下拉框暂未合并为一次动作
 - `click_when` 依赖可读的 DOM 数值，canvas/图片型进度条不支持
 - 点击后页面毫无变化的按钮，无法仅凭截图证明「点击成功」
-- 不自动破解滑块/图形验证码；检测到验证码会直接标记环境阻断
+- 不自动破解滑块/图形验证码；检测到验证码会直接标记环境阻断，并停止当前运行的后续步骤
+- 任何步骤被阻断（验证码、风控、超时、连续无效动作、模型调用失败）都会停止当前运行的后续步骤，
+  避免用不确定的页面状态继续跑出误导性的“通过”
 
 验证码识别的特征词在 `app/config.py` 的 `CAPTCHA_KEYWORDS` / `CAPTCHA_TITLE_KEYWORDS` 里，
 可以用 `ENABLE_CAPTCHA_CHECK = False` 关闭。
@@ -357,8 +456,9 @@ $env:BROWSER_EXECUTABLE = "C:\Program Files\Google\Chrome\Application\chrome.exe
 
 **为什么遇到验证码直接阻断，不再继续点**
 
-滑动拼图、人机验证属于目标站点的安全控制，不适合自动破解。系统命中强特征词后
-会直接标记为环境阻断，避免空跑 8 轮或 120 秒。
+滑动拼图、人机验证、访问暂时受限/安全防护属于目标站点的安全控制或风控，不适合自动破解。
+系统会检查主页面和 iframe 的可见文字/iframe 地址，也会识别“访问暂时受限”“触发了安全防护”
+等风控文案；命中后当前步骤标记为环境阻断，**整条运行立即停止**，剩余步骤标记为跳过。
 
 当前执行器**不内置**暂停、人工继续或会话复用。需要在验证码之后继续的用例，
 请改用测试环境的固定验证码/白名单，或先在外部处理好验证码再重跑。
@@ -376,19 +476,33 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ## 目录说明
 
 ```
-runs/<任务号>/         每次运行的截图和报告
+data/app.db              用户、会话、设置、用例、运行记录、加密登录态（备份复制这一个文件）
+data/login_state.key     登录态加密密钥（没有配置 LOGIN_STATE_KEY 时自动生成）
+runs/<运行号>/           每次运行的截图和报告
   start.png
   step_1/
     before.png
     round_1.png
     after.png
   report.html
+docs/                    设计规范、API 约定
+prototype/               已确认的可点原型（不参与线上）
 ```
 
-整个 `runs/<任务号>/` 目录可以直接打包发给别人，截图使用相对路径。
+`runs/<运行号>/` 可以直接打包发给别人，报告里的截图使用相对路径。
 `.runtime-tmp/` 是 Playwright/Chromium 的临时目录，可以随时删除。
 
 ## 安全提示
 
-`app/config.py` 里默认写了一个 API key，方便本机直接跑。请不要把带 key 的代码提交到公开仓库；
-建议用环境变量传入，并定期轮换 key。
+- 不要把 `data/app.db` 提交到公开仓库；里面可能有 API Key 和被测页面截图。
+- 测试登录态（Cookie/localStorage）用 Fernet 加密后存 `login_states.state_encrypted`，
+  密钥在 `LOGIN_STATE_KEY` 或 `data/login_state.key`；备份数据库时要把密钥一起备份，
+  但不要和数据库一起发给别人。
+- 密码用 PBKDF2-SHA256 加盐哈希；API Key 需要发给模型网关，只能可逆存储，
+  接口侧永远不返回完整 Key。
+- 上公网前至少做三件事：HTTPS（`SESSION_COOKIE_SECURE=true`）、限制注册、
+  给 `data/` 和 `runs/` 做目录权限与定期备份。
+- 反向代理必须把原始 Host（含端口）转发给应用，Nginx 用 `$http_host`；
+  用 `$host` 会丢掉端口，8080 入口的所有写请求会被同源校验拒绝。
+- 服务端会主动打开用户填的 URL，这是标准 SSRF 面；内网自用也要限制可访问网段，
+  不要把它暴露给不可信用户。

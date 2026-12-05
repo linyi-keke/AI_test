@@ -57,15 +57,31 @@ CSS = """
   .action-row:last-child { border-bottom: none; }
   .action-row .think { color: #888; }
   .err { color: #c62828; font-size: 13px; }
+  .precondition-card {
+    background: #fff; border-radius: 10px; padding: 18px 20px; margin-bottom: 18px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06); border-left: 4px solid #b26a00;
+  }
+  .precondition-card.ok { border-left-color: #0a7d32; }
+  .precondition-card.fail { border-left-color: #c62828; }
+  .precondition-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .precondition-head b { font-size: 15px; }
+  .precondition-row { margin: 8px 0; font-size: 13.5px; }
+  .precondition-row .k { color: #888; margin-right: 8px; }
+  .precondition-evidence {
+    color: #555; background: #fafafa; border-left: 3px solid #ddd;
+    padding: 8px 12px; border-radius: 4px; margin-top: 6px; font-size: 13px;
+  }
 </style>
 """
 
 
-def generate(run_dir, url, results, summary):
+def generate(run_dir, url, results, summary, precondition=None):
     """把这次运行的结果写成 report.html，放在 run_dir 下。"""
     cards = []
     for item in results:
         cards.append(_render_card(item, run_dir))
+
+    precondition_html = _render_precondition(precondition)
 
     head = f"""
     <h1>AI 测试报告</h1>
@@ -78,6 +94,7 @@ def generate(run_dir, url, results, summary):
       阻断 <b style="color:#b26a00">{summary['blocked']}</b>　
       跳过 <b style="color:#666">{summary['skipped']}</b>
     </div>
+    {precondition_html}
     """
 
     document = f"""<!DOCTYPE html>
@@ -90,6 +107,96 @@ def generate(run_dir, url, results, summary):
 </html>"""
 
     (run_dir / "report.html").write_text(document, encoding="utf-8")
+
+
+def _render_precondition(precondition):
+    """渲染前置条件检查卡片。"""
+    if not precondition:
+        return ""
+
+    met = bool(precondition.get("met"))
+    state_class = "ok" if met else "fail"
+    label = "满足" if met else "不满足"
+    color = "#0a7d32" if met else "#c62828"
+
+    rows = []
+    text = str(precondition.get("text") or "").strip()
+    if text:
+        rows.append(
+            '<div class="precondition-row"><span class="k">前置条件</span>'
+            f"{html.escape(text)}</div>"
+        )
+
+    dependency = precondition.get("dependency") or None
+    if dependency:
+        status_map = {
+            "passed": ("通过", "#0a7d32"),
+            "failed": ("未通过", "#c62828"),
+            "running": ("未完成", "#b26a00"),
+            "missing": ("缺失", "#c62828"),
+        }
+        status_label, status_color = status_map.get(
+            dependency.get("status"), ("未知", "#666")
+        )
+        rows.append(
+            '<div class="precondition-row"><span class="k">依赖用例</span>'
+            f"{html.escape(str(dependency.get('case_name') or '未知用例'))}"
+            f'　<b style="color:{status_color}">{status_label}</b></div>'
+        )
+
+    login_state = precondition.get("login_state") or None
+    if login_state:
+        login_status_map = {
+            "used": ("已注入", "#0a7d32"),
+            "missing": ("不可用", "#c62828"),
+            "pending": ("未保存", "#b26a00"),
+        }
+        login_label, login_color = login_status_map.get(
+            login_state.get("status"), ("不可用", "#c62828")
+        )
+        rows.append(
+            '<div class="precondition-row"><span class="k">登录态</span>'
+            f"{html.escape(str(login_state.get('name') or '未命名'))}"
+            f'　<b style="color:{login_color}">{login_label}</b></div>'
+        )
+        if login_state.get("reason"):
+            rows.append(
+                '<div class="precondition-row"><span class="k">登录态原因</span>'
+                f"{html.escape(str(login_state.get('reason')))}</div>"
+            )
+
+    check = precondition.get("check") or None
+    if check:
+        check_label = "满足" if check.get("met") else "不满足"
+        check_color = "#0a7d32" if check.get("met") else "#c62828"
+        rows.append(
+            '<div class="precondition-row"><span class="k">页面检查</span>'
+            f'<b style="color:{check_color}">{check_label}</b>'
+            f"　{html.escape(str(check.get('reason') or ''))}</div>"
+        )
+        evidence = str(check.get("evidence") or "").strip()
+        if evidence:
+            rows.append(
+                '<div class="precondition-evidence">证据：'
+                f"{html.escape(evidence)}</div>"
+            )
+
+    blocked_reason = str(precondition.get("blocked_reason") or "").strip()
+    if blocked_reason:
+        rows.append(
+            '<div class="precondition-row"><span class="k">处理结果</span>'
+            f'<span style="color:#b26a00">{html.escape(blocked_reason)}</span></div>'
+        )
+
+    return f"""
+    <div class="precondition-card {state_class}">
+      <div class="precondition-head">
+        <b>前置条件检查</b>
+        <span style="color:{color};font-weight:600">{label}</span>
+      </div>
+      {"".join(rows)}
+    </div>
+    """
 
 
 def _render_card(item, run_dir):

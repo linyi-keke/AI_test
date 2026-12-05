@@ -26,8 +26,11 @@ INTERACTIVE_SELECTOR = (
 VALUE_SELECTOR = '[role="progressbar"], progress, [aria-valuenow]'
 
 
-async def launch(playwright, headless, width, height):
-    """启动浏览器并新建一个页面，返回 (浏览器对象, 页面对象)。"""
+async def launch(playwright, headless, width, height, storage_state=None):
+    """启动浏览器并新建一个页面，返回 (浏览器对象, 页面对象)。
+
+    storage_state 用于给这次运行注入测试登录态；None 表示全新未登录上下文。
+    """
     launch_options = {"headless": headless}
     # 指定了本机浏览器就直接用，省掉 playwright install 那一步。
     # 适合内网机器、或者已经有 Chrome/Edge 不想再下一份 Chromium 的场景
@@ -35,10 +38,13 @@ async def launch(playwright, headless, width, height):
         launch_options["executable_path"] = config.BROWSER_EXECUTABLE
 
     browser = await playwright.chromium.launch(**launch_options)
-    context = await browser.new_context(
-        viewport={"width": width, "height": height},
-        locale="zh-CN",
-    )
+    context_options = {
+        "viewport": {"width": width, "height": height},
+        "locale": "zh-CN",
+    }
+    if storage_state:
+        context_options["storage_state"] = storage_state
+    context = await browser.new_context(**context_options)
     page = await context.new_page()
 
     # 浏览器原生弹窗（alert/confirm/prompt）有两个麻烦：
@@ -532,6 +538,27 @@ async def _read_page_once(page, max_elements, max_text):
                             || el.getAttribute('aria-placeholder')
                             || '',
                         aria: el.getAttribute('aria-label') || el.title || '',
+                        icon: (() => {
+                            const svg = el.querySelector('svg');
+                            if (!svg) return '';
+                            const classes = Array.from(svg.classList || []);
+                            const lucide = classes.find((item) =>
+                                item.startsWith('lucide-') && item !== 'lucide'
+                            );
+                            if (lucide) return lucide.slice(7);
+                            const dataIcon = svg.getAttribute('data-lucide');
+                            if (dataIcon) return dataIcon;
+                            // 没有 lucide class 时，用常见的 path 形状兜底
+                            const paths = Array.from(svg.querySelectorAll('path'))
+                                .map((node) => node.getAttribute('d') || '')
+                                .join(' ');
+                            if (paths.includes('M12 5v14') && paths.includes('M5 12h14')) {
+                                return 'plus';
+                            }
+                            if (paths.trim() === 'M5 12h14') return 'minus';
+                            if (paths.includes('M3 6h18')) return 'trash2';
+                            return '';
+                        })(),
                         type: el.getAttribute('type') || '',
                         role: el.getAttribute('role') || '',
                         editable: el.getAttribute('contenteditable') || '',
@@ -557,6 +584,7 @@ async def _read_page_once(page, max_elements, max_text):
                 "text": info["text"],
                 "placeholder": info["placeholder"],
                 "aria": info["aria"],
+                "icon": info["icon"],
                 "type": info["type"],
                 # role 和 editable 用来识别输入框。
                 # 现在很多网站的输入框是 contenteditable 的 div，身上没有任何文字，
@@ -607,19 +635,50 @@ async def _read_page_once(page, max_elements, max_text):
         max_text,
     )
 
+    # 验证码经常在 iframe 里，body.innerText 读不到。
+    # 额外收集跨域 iframe 的可见文字和 URL，供环境阻断规则判断。
+    frame_texts = []
+    frame_urls = []
+    try:
+        frames = page.frames[1:11]
+    except Exception:
+        frames = []
+    for frame in frames:
+        try:
+            frame_url = frame.url
+        except Exception:
+            frame_url = ""
+        if frame_url:
+            frame_urls.append(frame_url)
+        try:
+            frame_text = await asyncio.wait_for(
+                frame.evaluate(
+                    "() => document.body ? (document.body.innerText || '') : ''"
+                ),
+                timeout=1.0,
+            )
+        except Exception:
+            frame_text = ""
+        if frame_text and frame_text.strip():
+            frame_texts.append(frame_text[:800])
+
     summary = {
         "url": page.url,
         "title": await page.title(),
         "text": body_text,
+        "frame_text": "\n".join(frame_texts),
+        "frame_urls": frame_urls,
         "elements": elements,
         "values": values,
     }
     return summary, handles, value_handles
 
 
-async def do_action(page, action, handles, value_handles=None):
+async def do_action(page, action, handles, value_handles=None, deadline=None):
     """执行模型给的一个动作，返回 (是否执行成功, 给报告看的一句话说明)。
 
+    deadline 是本步骤的 monotonic 截止时间；动作内部的等待会被扣到剩余预算里，
+    防止模型给出一个超长的 wait/click_when 把 worker 占死。
     这里用提前返回，每种动作独立处理，不做抽象。
     """
     value_handles = value_handles or []
@@ -654,6 +713,32 @@ async def do_action(page, action, handles, value_handles=None):
         if not text:
             return False, "click_text 需要提供 text"
 
+        # 纯图标按钮没有文字，模型可能仍按“+”去点。这里对常见符号做图标兜底，
+        # 避免 click_text 在 SVG 按钮上永远找不到文字。
+        symbol_icons = {
+            "+": "plus",
+            "＋": "plus",
+            "-": "minus",
+            "−": "minus",
+            "×": "x",
+            "✕": "x",
+        }
+        icon = symbol_icons.get(text)
+        if icon:
+            icon_button = page.locator(
+                f'button:has(svg.lucide-{icon}), [role="button"]:has(svg.lucide-{icon})'
+            )
+            try:
+                if await icon_button.count() > 0:
+                    await icon_button.first.click(timeout=5000)
+                    return True, f"点击图标「{text}」"
+                icon_svg = page.locator(f"svg.lucide-{icon}")
+                if await icon_svg.count() > 0:
+                    await icon_svg.first.click(timeout=5000)
+                    return True, f"点击图标「{text}」"
+            except Exception as exc:
+                return False, f"点击图标「{text}」失败：{exc}"
+
         try:
             locator = page.get_by_text(text, exact=True)
             if await locator.count() == 0:
@@ -676,13 +761,20 @@ async def do_action(page, action, handles, value_handles=None):
         if threshold is None:
             return False, f"click_when 的阈值不是数字：{action.get('value')!r}"
 
-        timeout_ms = _to_int(action.get("timeout_ms")) or 15000
-        deadline = time.monotonic() + timeout_ms / 1000
+        timeout_ms = _bounded_ms(
+            action.get("timeout_ms"),
+            15000,
+            config.MAX_CLICK_WHEN_MS,
+            _remaining_ms(deadline),
+        )
+        if not timeout_ms:
+            return False, "这一步的时间预算已经用完，未执行 click_when"
+        end_at = time.monotonic() + timeout_ms / 1000
         last_value = None
 
         # 关键：轮询在代码里做，不截图、不问模型。
         # 每 30ms 读一次 DOM，到阈值立刻点，避开截图和模型往返的几秒延迟
-        while time.monotonic() < deadline:
+        while time.monotonic() < end_at:
             try:
                 raw = await value_handles[watch - 1].evaluate(
                     "el => el.getAttribute('aria-valuenow') || el.value || el.innerText || ''"
@@ -826,7 +918,14 @@ async def do_action(page, action, handles, value_handles=None):
             return False, f"滚动失败：{exc}"
 
     if kind == "wait":
-        milliseconds = _to_int(action.get("ms")) or 1000
+        milliseconds = _bounded_ms(
+            action.get("ms"),
+            1000,
+            config.MAX_ACTION_WAIT_MS,
+            _remaining_ms(deadline),
+        )
+        if not milliseconds:
+            return False, "这一步的时间预算已经用完，未执行 wait"
         await page.wait_for_timeout(milliseconds)
         return True, f"等待 {milliseconds} 毫秒"
 
@@ -938,6 +1037,30 @@ def _compare(actual, operator, threshold):
     if operator == "<":
         return actual < threshold
     return False
+
+
+def _remaining_ms(deadline):
+    """距离步骤截止时间还剩多少毫秒；没有 deadline 时返回 None。"""
+    if deadline is None:
+        return None
+    return max(0, int((deadline - time.monotonic()) * 1000))
+
+
+def _bounded_ms(value, default, cap, remaining=None):
+    """把模型给的毫秒数收进 [0, cap]，再按步骤剩余预算截断。
+
+    模型偶尔会返回 0、负数、字符串或特别大的值，统一在这里兜住。
+    """
+    try:
+        milliseconds = int(value)
+    except (TypeError, ValueError):
+        milliseconds = default
+    if milliseconds <= 0:
+        milliseconds = default
+    milliseconds = min(milliseconds, cap)
+    if remaining is not None:
+        milliseconds = min(milliseconds, max(0, int(remaining)))
+    return milliseconds
 
 
 def _to_int(value):

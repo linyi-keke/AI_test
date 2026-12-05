@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>系统设置 · 轻测</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar"></header>
+
+<main class="page">
+  <div class="settings">
+    <nav class="breadcrumb rise" aria-label="面包屑">
+      <a href="/home">首页</a>
+      <span class="sep">/</span>
+      <span class="current">系统设置</span>
+    </nav>
+
+    <header class="page-head rise">
+      <div>
+        <div class="eyebrow">Settings</div>
+        <h1 class="page-title">系统设置</h1>
+        <p class="page-sub">模型服务改完保存即生效，下一次运行就用新的配置。</p>
+      </div>
+      <div class="source-line">
+        <span>当前使用</span>
+        <span class="chip ghost" id="sourceChip">加载中…</span>
+      </div>
+    </header>
+
+    <div class="error-banner" id="settingsError" role="alert" hidden></div>
+
+    <div class="return-bar" id="returnBar" hidden>
+      <div class="return-text">
+        <b>设置已保存</b>
+        回到编辑器就能继续运行这条用例。
+      </div>
+      <a class="btn btn-primary btn-sm" id="returnBtn" href="/home">返回继续运行</a>
+    </div>
+
+    <div class="skeleton-stack" id="settingsSkeleton" aria-hidden="true">
+      <div class="skeleton skeleton-block" style="height:250px"></div>
+      <div class="skeleton skeleton-block" style="height:160px"></div>
+      <div class="skeleton skeleton-line" style="width:32%;margin-left:auto"></div>
+    </div>
+
+    <form id="settingsForm" novalidate hidden>
+      <section class="panel">
+        <header class="panel-head">
+          <h2>模型服务</h2>
+          <p>模型网关的地址、Key 和模型名，填错会导致运行直接失败。</p>
+        </header>
+
+        <div class="field">
+          <label class="label" for="baseUrl">接口地址 <span class="optional">完整 /chat/completions URL</span></label>
+          <input class="input" id="baseUrl" placeholder="https://api.deepseek.com/chat/completions"
+                 autocomplete="off" spellcheck="false" inputmode="url">
+          <span class="field-error" id="baseUrlErr" role="alert">接口地址要以 http:// 或 https:// 开头</span>
+          <div class="helper">要写到 /chat/completions 这一层，不是网关根地址。</div>
+        </div>
+
+        <div class="field">
+          <div class="label key-label">
+            <label for="apiKey">API Key</label>
+            <button class="key-clear" id="clearKeyBtn" type="button" hidden>清除已保存的 Key</button>
+          </div>
+          <div class="input-wrap">
+            <input class="input" id="apiKey" type="password" placeholder="填模型网关的 API Key"
+                   autocomplete="new-password" spellcheck="false">
+            <button class="input-toggle" id="toggleKey" type="button" aria-label="显示 API Key">
+              <svg id="keyEye" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg id="keyEyeOff" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>
+            </button>
+          </div>
+          <div class="helper" id="keyHint">正在读取配置…</div>
+        </div>
+
+        <div class="field">
+          <label class="label" for="modelName">模型名称 <span class="optional">必填</span></label>
+          <input class="input" id="modelName" placeholder="deepseek-flash" autocomplete="off" spellcheck="false">
+          <span class="field-error" id="modelErr" role="alert">模型名称不能为空</span>
+        </div>
+
+        <div class="field" style="margin-bottom:0">
+          <span class="label">能力</span>
+          <label class="switch" for="vision">
+            <input type="checkbox" id="vision">
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+            <span class="switch-text">模型支持图片输入</span>
+          </label>
+          <div class="helper">关闭后，断言只能看到页面文字和结构。</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <header class="panel-head">
+          <h2>执行参数</h2>
+          <p>由服务端配置决定，这里只读展示。</p>
+        </header>
+        <div class="param-list">
+          <div class="param-row">
+            <span class="param-key">最大动作轮数</span>
+            <span class="param-value" id="paramRounds">8</span>
+          </div>
+          <div class="param-row">
+            <span class="param-key">单步超时</span>
+            <span class="param-value" id="paramTimeout">120 秒</span>
+          </div>
+          <div class="param-row">
+            <span class="param-key">无头模式</span>
+            <span class="param-value" id="paramHeadless"><span class="badge is-pass">开启</span></span>
+          </div>
+        </div>
+        <p class="panel-note">更多配置项后续开放。</p>
+      </section>
+
+      <div class="test-result" id="testResult" role="status" hidden></div>
+
+      <div class="settings-foot">
+        <button class="btn btn-secondary" id="testBtn" type="button">测试连接</button>
+        <button class="btn btn-primary" id="saveBtn" type="submit">保存设置</button>
+      </div>
+    </form>
+  </div>
+</main>
+
+<script src="/static/common.js"></script>
+<script src="/static/settings.js"></script>
+</body>
+</html>

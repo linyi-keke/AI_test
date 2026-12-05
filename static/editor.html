@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>编辑用例 · 轻测</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar"></header>
+
+<main class="page page-editor">
+  <div class="editor">
+    <div class="editor-bar rise">
+      <nav class="breadcrumb crumbs" id="editorCrumbs" aria-label="面包屑"></nav>
+      <span class="save-state" id="saveState"><span class="dot"></span>已保存</span>
+      <button class="btn-icon" id="deleteCaseBtn" type="button" aria-label="删除这条用例" title="删除这条用例">
+        <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+      </button>
+      <button class="btn btn-secondary btn-sm" type="button" data-act="save">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+        保存
+      </button>
+      <button class="btn btn-primary btn-sm" type="button" data-act="run">
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.8v14.4L19.2 12z"/></svg>
+        运行
+      </button>
+    </div>
+
+    <div class="last-run-bar" id="lastRunBar" hidden></div>
+    <div class="error-banner" id="editorError" role="alert" hidden></div>
+
+    <div class="skeleton-stack" id="editorSkeleton" aria-hidden="true">
+      <div class="skeleton skeleton-title"></div>
+      <div class="skeleton skeleton-line" style="width:62%"></div>
+      <div class="skeleton skeleton-block" style="height:128px"></div>
+      <div class="skeleton skeleton-block" style="height:128px"></div>
+    </div>
+
+    <div id="editorBody" hidden>
+      <input class="title-input rise" id="caseTitle" maxlength="60" placeholder="给这条用例起个名字"
+             aria-label="用例名称" autocomplete="off">
+
+      <div class="editor-meta rise">
+        <label class="label" for="caseUrl">被测地址覆盖 <span class="optional">选填</span></label>
+        <input class="input" id="caseUrl" placeholder="留空就用用例集的地址" autocomplete="off" spellcheck="false">
+        <div class="helper" id="inheritUrl">留空则使用用例集地址</div>
+      </div>
+
+      <div class="editor-precondition rise">
+        <div class="field">
+          <label class="label" for="casePrecondition">前置条件 <span class="optional">选填</span></label>
+          <textarea class="textarea" id="casePrecondition" rows="2" maxlength="300"
+                    placeholder="例：页面已经登录 / 当前在商品详情页 / 列表至少有一条数据"></textarea>
+          <div class="helper">
+            <span id="preconditionCount">0</span> / 300 字 · 会作为页面前置检查的依据
+          </div>
+        </div>
+
+        <div class="field" style="margin-bottom:0">
+          <label class="label" for="caseDependency">依赖用例 <span class="optional">选填</span></label>
+          <div class="select-wrap">
+            <select class="input select" id="caseDependency">
+              <option value="">不依赖其他用例</option>
+            </select>
+            <span class="select-chev" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+            </span>
+          </div>
+          <div class="helper" id="dependencyHelp">执行时会要求它在本批次里先跑成功。</div>
+          <div class="dependency-chain" id="dependencyChain" hidden></div>
+          <div class="field-error" id="dependencyError" role="alert"></div>
+        </div>
+
+        <div class="field login-state-field" style="margin-bottom:0">
+          <div class="login-state-head">
+            <label class="label" for="useLoginState">使用登录态 <span class="optional">选填</span></label>
+            <label class="switch" for="useLoginState">
+              <input type="checkbox" id="useLoginState">
+              <span class="switch-track"><span class="switch-thumb"></span></span>
+              <span class="switch-text">开启</span>
+            </label>
+          </div>
+
+          <div class="login-state-body" id="loginStateBody" hidden>
+            <div class="login-state-row">
+              <span class="login-state-row-label">登录态</span>
+              <div class="select-wrap login-state-select" id="loginStateSelectWrap" hidden>
+                <select class="input select" id="loginStateSelect"></select>
+                <span class="select-chev" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+                </span>
+              </div>
+              <span class="login-state-single" id="loginStateSingle" hidden></span>
+            </div>
+            <div class="helper" id="loginStateHelp">执行前自动注入 Cookie / localStorage。</div>
+            <div class="login-state-warning" id="loginStateWarning" hidden></div>
+          </div>
+
+          <div class="helper is-warn" id="loginStateEmpty" hidden>
+            <span id="loginStateEmptyText">还没有保存登录态，开启前先去配置。</span>
+            <a id="loginStateConfigLink" href="/login-state">去配置登录态</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="steps-head">
+        <h2>步骤和预期</h2>
+        <span class="count" id="stepCount">0 步</span>
+        <span class="steps-tip">长按序号拖动排序 · Ctrl / Cmd + S 保存</span>
+      </div>
+
+      <div class="step-list" id="stepList"></div>
+
+      <button class="add-step" id="addStep" type="button">
+        <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        添加一步
+      </button>
+
+      <div class="editor-foot rise">
+        <p class="foot-note" id="footNote">
+          <span id="footText">运行会用已保存的内容，有改动会先保存。</span>
+          <span class="run-hint" id="runHint" hidden>先填被测地址</span>
+          <span class="dep-run-hint" id="depRunHint" hidden></span>
+        </p>
+        <div class="foot-actions">
+          <button class="btn btn-secondary" type="button" data-act="save">保存</button>
+          <button class="btn btn-primary" type="button" data-act="run">
+            <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.8v14.4L19.2 12z"/></svg>
+            运行
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="/static/common.js"></script>
+<script src="/static/editor.js"></script>
+</body>
+</html>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>登录态管理 · 轻测</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar"></header>
+
+<main class="page page-login-state">
+  <nav class="breadcrumb rise" aria-label="面包屑">
+    <a href="/home">首页</a>
+    <span class="sep">/</span>
+    <span class="current">登录态管理</span>
+  </nav>
+
+  <header class="page-head rise">
+    <div>
+      <div class="eyebrow">Login states</div>
+      <h1 class="page-title">登录态管理</h1>
+      <p class="page-sub">保存一次登录，所有开启「使用登录态」的用例自动复用。</p>
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-ghost btn-sm" id="backToEditor" href="/home" hidden>
+        <svg class="icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 19l-7-7 7-7"/></svg>
+        返回编辑器
+      </a>
+      <button class="btn btn-primary" id="newStateBtn" type="button">
+        <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        新建登录态
+      </button>
+    </div>
+  </header>
+
+  <div class="error-banner" id="pageError" role="alert" hidden></div>
+
+  <div class="login-state-summary">
+    <span class="chip ghost" id="stateCount">0 套</span>
+    <span class="login-state-max" id="stateMax">正在读取上限…</span>
+  </div>
+
+  <!-- 新建：输入名称和登录地址 -->
+  <section class="login-panel" id="newPanel" hidden>
+    <header class="login-panel-head">
+      <h2 id="newPanelTitle">新建登录态</h2>
+      <button class="btn-icon" id="closeNewPanel" type="button" aria-label="收起新建表单">
+        <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </header>
+    <form id="newForm" novalidate>
+      <div class="field">
+        <label class="label" for="stateName">名称 <span class="optional">必填，最多 40 字</span></label>
+        <input class="input" id="stateName" maxlength="40" autocomplete="off" placeholder="比如：测试-管理员">
+        <span class="field-error" id="stateNameErr" role="alert">给这套登录态起个名字</span>
+      </div>
+      <div class="field">
+        <label class="label" for="stateUrl">登录地址 <span class="optional">必填</span></label>
+        <input class="input" id="stateUrl" autocomplete="off" spellcheck="false" placeholder="https://demo.example.com/login">
+        <span class="field-error" id="stateUrlErr" role="alert">填一下登录页地址</span>
+        <div class="helper">会在这台电脑弹出浏览器窗口，请在窗口里完成登录。</div>
+      </div>
+      <div class="error-banner" id="newFormError" role="alert" hidden></div>
+      <div class="panel-actions">
+        <button type="button" class="btn btn-ghost" id="cancelNew">取消</button>
+        <button type="submit" class="btn btn-primary" id="startCaptureBtn">
+          <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg>
+          打开登录页
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- 捕获中：浏览器窗口已打开 -->
+  <section class="login-panel login-capture" id="capturePanel" hidden>
+    <div class="login-capture-head">
+      <span class="login-capture-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="4.2"/><path d="M11 11l8.5 8.5M16 16l2.5-2.5M18.5 18.5l2-2"/></svg>
+      </span>
+      <div class="login-capture-copy">
+        <h2 id="captureTitle">已打开浏览器窗口，请完成登录</h2>
+        <p id="captureSub">在窗口里登录完成后，回到这里点「我已登录，保存登录态」。</p>
+      </div>
+      <span class="badge is-running" id="captureBadge">等待登录</span>
+    </div>
+    <p class="login-capture-timer" id="captureTimer"></p>
+    <p class="login-capture-tip">窗口只在这台电脑上打开；保存成功后窗口会自动关闭。保存前请不要关闭本页面。</p>
+    <div class="error-banner" id="captureError" role="alert" hidden></div>
+    <div class="panel-actions">
+      <button type="button" class="btn btn-ghost" id="cancelCapture">取消</button>
+      <button type="button" class="btn btn-primary" id="saveCapture">
+        <svg class="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+        我已登录，保存登录态
+      </button>
+    </div>
+  </section>
+
+  <!-- 捕获失败/关闭 -->
+  <section class="login-panel login-capture" id="captureFailedPanel" hidden>
+    <div class="login-capture-head">
+      <span class="login-capture-icon is-warn" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l9 16H3z"/><path d="M12 10v4.5M12 17.6h.01"/></svg>
+      </span>
+      <div class="login-capture-copy">
+        <h2 id="captureFailedTitle">登录窗口已经关闭</h2>
+        <p id="captureFailedText">这次没有保存到登录态，可以重新打开登录页。</p>
+      </div>
+    </div>
+    <div class="panel-actions">
+      <button type="button" class="btn btn-ghost" id="captureBack">返回列表</button>
+      <button type="button" class="btn btn-primary" id="captureRetry">重新打开登录页</button>
+    </div>
+  </section>
+
+  <!-- 已保存的登录态 -->
+  <section class="login-state-section" id="listSection">
+    <div class="login-state-list-head">
+      <h2>已保存的登录态</h2>
+      <span class="count" id="listCount"></span>
+    </div>
+
+    <div class="skeleton-grid login-state-grid" id="stateSkeleton" aria-hidden="true">
+      <div class="skeleton login-state-skeleton"></div>
+      <div class="skeleton login-state-skeleton"></div>
+      <div class="skeleton login-state-skeleton"></div>
+      <div class="skeleton login-state-skeleton"></div>
+    </div>
+
+    <div class="login-state-grid" id="stateList"></div>
+
+    <div class="empty" id="stateEmpty" hidden>
+      <div class="empty-art" aria-hidden="true">
+        <span class="mascot purple"></span>
+        <span class="mascot coral"></span>
+      </div>
+      <h3>还没有保存登录态</h3>
+      <p>保存一次登录，之后开启「使用登录态」的用例就能自动复用 Cookie 和 localStorage。</p>
+      <button class="btn btn-primary" type="button" data-new-state>新建登录态</button>
+    </div>
+  </section>
+</main>
+
+<!-- 改名 -->
+<div class="modal" id="modalRenameState" aria-hidden="true">
+  <div class="modal-scrim" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="renameTitle">
+    <button class="btn-icon modal-close" type="button" data-close aria-label="关闭">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+    <h2 id="renameTitle">给登录态改名</h2>
+    <p class="modal-sub">名字只用来区分不同账号，不影响已经保存的登录数据。</p>
+    <form id="renameForm" novalidate>
+      <label class="field" style="margin-bottom:0">
+        <span class="label">名称 <span class="optional">最多 40 字</span></span>
+        <input class="input" id="renameInput" maxlength="40" autocomplete="off">
+        <span class="field-error" id="renameError" role="alert">名字不能为空</span>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close>取消</button>
+        <button type="submit" class="btn btn-primary" id="renameSubmit">保存</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/static/common.js"></script>
+<script src="/static/login_state.js"></script>
+</body>
+</html>

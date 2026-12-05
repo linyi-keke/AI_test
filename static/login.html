@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>登录 · 轻测</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<div class="auth">
+  <!-- 左栏：品牌与角色（移动端收成品牌横幅 + 四个角色头像） -->
+  <div class="auth-left">
+    <div class="auth-logo">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>轻测</span>
+    </div>
+
+    <p class="mobile-tagline">把回归测试，变成点几下的事。</p>
+    <div class="mobile-mascots" aria-hidden="true">
+      <span class="mascot purple"></span>
+      <span class="mascot coral"></span>
+      <span class="mascot sun"></span>
+      <span class="mascot ink"></span>
+    </div>
+
+    <div class="auth-copy">
+      <h2>把回归测试，<br>变成点几下的事。</h2>
+      <p>不用写脚本，不用记选择器。把步骤和预期写下来，剩下的交给它。</p>
+    </div>
+
+    <div class="characters-wrapper">
+      <div class="characters-scene" id="characters-scene" aria-hidden="true">
+        <div class="character char-purple" id="char-purple">
+          <div class="eyes" id="purple-eyes" style="left:45px;top:40px;gap:28px;">
+            <div class="eyeball" id="purple-eye-l" style="width:18px;height:18px;">
+              <div class="pupil" id="purple-pupil-l" style="width:7px;height:7px;"></div>
+            </div>
+            <div class="eyeball" id="purple-eye-r" style="width:18px;height:18px;">
+              <div class="pupil" id="purple-pupil-r" style="width:7px;height:7px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="character char-black" id="char-black">
+          <div class="eyes" id="black-eyes" style="left:26px;top:32px;gap:20px;">
+            <div class="eyeball" id="black-eye-l" style="width:16px;height:16px;">
+              <div class="pupil" id="black-pupil-l" style="width:6px;height:6px;"></div>
+            </div>
+            <div class="eyeball" id="black-eye-r" style="width:16px;height:16px;">
+              <div class="pupil" id="black-pupil-r" style="width:6px;height:6px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="character char-orange" id="char-orange">
+          <div class="eyes" id="orange-eyes" style="left:82px;top:90px;gap:28px;">
+            <div class="bare-pupil" id="orange-pupil-l"></div>
+            <div class="bare-pupil" id="orange-pupil-r"></div>
+          </div>
+          <div class="orange-mouth" id="orange-mouth" style="left:90px;top:120px;"></div>
+        </div>
+
+        <div class="character char-yellow" id="char-yellow">
+          <div class="eyes" id="yellow-eyes" style="left:52px;top:40px;gap:20px;">
+            <div class="bare-pupil" id="yellow-pupil-l"></div>
+            <div class="bare-pupil" id="yellow-pupil-r"></div>
+          </div>
+          <div class="yellow-mouth" id="yellow-mouth" style="left:40px;top:88px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="auth-footer">
+      <span class="dot" style="background:#21a98a"></span>
+      <span>内网自用 · 数据不出本地 · 会话保留 30 天</span>
+    </div>
+  </div>
+
+  <!-- 右栏：登录 / 注册表单 -->
+  <div class="auth-right">
+    <div class="auth-form" data-mode="login">
+      <div class="auth-tabs" data-active="login" role="tablist" aria-label="登录或注册">
+        <span class="tab-indicator" aria-hidden="true"></span>
+        <button class="tab" id="tabLogin" role="tab" aria-selected="true" type="button">登录</button>
+        <button class="tab" id="tabRegister" role="tab" aria-selected="false" type="button">注册</button>
+      </div>
+
+      <div class="auth-head">
+        <h1 id="authTitle">欢迎回来</h1>
+        <p id="authSub">继续把该测的测完。</p>
+      </div>
+
+      <form id="authForm" novalidate>
+        <div class="field-line">
+          <label class="label" for="loginUser">用户名</label>
+          <div class="control">
+            <input id="loginUser" name="username" type="text" autocomplete="username"
+                   maxlength="20" placeholder="比如 zhangsan" spellcheck="false">
+          </div>
+          <div class="field-error" id="errUser" role="alert">用户名至少 3 个字符</div>
+        </div>
+
+        <div class="field-line only-register">
+          <label class="label" for="regName">昵称 <span class="optional">选填</span></label>
+          <div class="control">
+            <input id="regName" name="nickname" type="text" autocomplete="nickname"
+                   maxlength="20" placeholder="想让首页怎么称呼你">
+          </div>
+        </div>
+
+        <div class="field-line">
+          <label class="label" for="loginPass">密码</label>
+          <div class="control">
+            <input id="loginPass" name="password" type="password" autocomplete="current-password"
+                   maxlength="64" placeholder="至少 6 位">
+            <button class="toggle-password" id="togglePassword" type="button" aria-label="显示密码">
+              <svg id="eyeIcon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg id="eyeOffIcon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>
+            </button>
+          </div>
+          <div class="field-error" id="errPass" role="alert">密码至少 6 位</div>
+        </div>
+
+        <div class="field-line only-register">
+          <label class="label" for="regConfirm">再输一次密码</label>
+          <div class="control">
+            <input id="regConfirm" name="confirm" type="password" autocomplete="new-password"
+                   maxlength="64" placeholder="确认一下，别打错">
+          </div>
+          <div class="field-error" id="errConfirm" role="alert">两次输入的密码不一样</div>
+        </div>
+
+        <div class="auth-error" id="authError" role="alert"></div>
+
+        <button class="auth-submit" id="authSubmit" type="submit">
+          <span class="btn-text" id="authSubmitText">登录</span>
+          <span class="btn-hover" aria-hidden="true">
+            <span id="authSubmitHover">登录</span>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+          </span>
+        </button>
+      </form>
+
+      <div class="auth-switch" id="authSwitchWrap">
+        还没有账号？<button type="button" id="authSwitch">注册一个</button>
+      </div>
+
+      <div class="auth-legal">账号只用于本工具 · 密码以加盐哈希保存 · 忘记密码请联系管理员</div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/common.js"></script>
+<script src="/static/characters.js"></script>
+<script src="/static/login.js"></script>
+</body>
+</html>

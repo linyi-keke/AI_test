@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>执行记录 · 轻测</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar"></header>
+
+<main class="page page-exec">
+  <nav class="breadcrumb rise" id="execCrumb" aria-label="面包屑">
+    <a href="/home">首页</a>
+    <span class="sep">/</span>
+    <a href="/sets">用例集管理</a>
+    <span class="sep">/</span>
+    <span class="current">执行记录</span>
+  </nav>
+
+  <div class="error-banner" id="execPageError" role="alert" hidden></div>
+
+  <div class="exec-skeleton" id="execSkeleton" aria-hidden="true">
+    <div class="skeleton skeleton-top"></div>
+    <div class="exec-layout">
+      <div class="exec-side">
+        <div class="skeleton skeleton-line" style="width:42%;margin-bottom:12px"></div>
+        <div class="skeleton skeleton-case"></div>
+        <div class="skeleton skeleton-case"></div>
+        <div class="skeleton skeleton-case"></div>
+      </div>
+      <div class="exec-main">
+        <div class="skeleton skeleton-title" style="width:38%;margin-bottom:16px"></div>
+        <div class="skeleton skeleton-block" style="height:150px"></div>
+        <div class="skeleton skeleton-block" style="height:150px;margin-top:14px"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="execContent" hidden>
+    <section class="exec-top rise" id="execTop" aria-label="执行概况"></section>
+
+    <div class="exec-layout">
+      <aside class="exec-side" aria-label="本次执行的用例">
+        <div class="exec-side-head">
+          <h2>本次执行<span id="execSideCount"></span></h2>
+        </div>
+        <div class="exec-side-list" id="execCaseList"></div>
+      </aside>
+
+      <section class="exec-main" aria-label="用例执行详情">
+        <div class="exec-detail-head" id="execDetailHead"></div>
+
+        <div class="error-banner" id="execDetailError" role="alert" hidden></div>
+
+        <div class="exec-precondition" id="execPrecondition" hidden></div>
+
+        <div class="skeleton-stack" id="execDetailLoading" hidden aria-hidden="true">
+          <div class="skeleton skeleton-title" style="width:42%"></div>
+          <div class="skeleton skeleton-block" style="height:148px"></div>
+          <div class="skeleton skeleton-block" style="height:148px"></div>
+        </div>
+
+        <div class="exec-waiting" id="execWaiting" hidden></div>
+
+        <div class="exec-detail-steps" id="execDetailSteps"></div>
+
+        <div class="empty empty-compact" id="execDetailEmpty" hidden>
+          <div class="empty-art" aria-hidden="true">
+            <span class="mascot purple"></span>
+            <span class="mascot coral"></span>
+          </div>
+          <p id="execDetailEmptyText">这次运行没有步骤记录。</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="empty" id="execNotFound" hidden>
+    <div class="empty-art" aria-hidden="true">
+      <span class="mascot sun"></span>
+      <span class="mascot ink"></span>
+    </div>
+    <h3>没有找到这次执行</h3>
+    <p>可能已经被清理，或者链接不对。回用例集里重新发起一次吧。</p>
+    <a class="btn btn-primary" href="/sets" id="execBackSet">回用例集列表</a>
+  </div>
+</main>
+
+<script src="/static/common.js"></script>
+<script src="/static/execution.js"></script>
+</body>
+</html>

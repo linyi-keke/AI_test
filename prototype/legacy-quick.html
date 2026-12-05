@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>AI 测试</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 24px 80px;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f7f8fa; color: #222; line-height: 1.6;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .hint { color: #888; font-size: 13px; margin-bottom: 24px; }
+  .panel {
+    background: #fff; border-radius: 10px; padding: 20px 22px; margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  }
+  label { display: block; font-size: 13px; color: #666; margin-bottom: 6px; }
+  input[type="text"] {
+    width: 100%; padding: 9px 12px; font-size: 14px; border: 1px solid #ddd;
+    border-radius: 6px; outline: none; font-family: inherit;
+  }
+  input[type="text"]:focus { border-color: #4a6fa5; }
+  .steps-head {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+  }
+  .steps-head .name { font-size: 14px; font-weight: 600; }
+  .step {
+    display: flex; gap: 8px; align-items: center; margin-bottom: 10px;
+  }
+  .step .num {
+    width: 24px; flex: 0 0 24px; text-align: center; color: #999; font-size: 13px;
+  }
+  .step input.desc { flex: 1.2; }
+  .step input.expect { flex: 1; }
+  button {
+    padding: 8px 16px; font-size: 14px; border: none; border-radius: 6px;
+    cursor: pointer; font-family: inherit;
+  }
+  .btn-add { background: #eef2f8; color: #4a6fa5; padding: 6px 12px; font-size: 13px; }
+  .btn-del { background: #f5f5f5; color: #999; padding: 6px 10px; font-size: 13px; }
+  .btn-run {
+    background: #4a6fa5; color: #fff; padding: 11px 32px; font-size: 15px; width: 100%;
+  }
+  .btn-run:disabled { background: #b8c4d4; cursor: not-allowed; }
+  #progress { margin-top: 16px; font-size: 14px; }
+  #progress .running { color: #4a6fa5; }
+  #progress .err { color: #c62828; white-space: pre-wrap; font-size: 13px; }
+  #progress a { color: #4a6fa5; font-weight: 600; }
+  .result-line { margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>AI 测试</h1>
+  <div class="hint">填被测地址和步骤，点开始。跑完会生成一份带截图的报告。</div>
+
+  <div class="panel">
+    <label>被测地址</label>
+    <input type="text" id="url" placeholder="https://example.com">
+  </div>
+
+  <div class="panel">
+    <div class="steps-head">
+      <span class="name">步骤和预期</span>
+      <button class="btn-add" onclick="addStep()">+ 加一步</button>
+    </div>
+    <div id="steps"></div>
+  </div>
+
+  <button class="btn-run" id="runButton" onclick="submitRun()">开始测试</button>
+  <div id="progress"></div>
+</div>
+
+<script>
+// 往列表里加一行步骤输入
+function addStep() {
+  const stepsBox = document.getElementById('steps');
+
+  const row = document.createElement('div');
+  row.className = 'step';
+
+  const num = document.createElement('span');
+  num.className = 'num';
+
+  const desc = document.createElement('input');
+  desc.type = 'text';
+  desc.className = 'desc';
+  desc.placeholder = '这一步做什么，比如：在搜索框输入手机';
+
+  const expect = document.createElement('input');
+  expect.type = 'text';
+  expect.className = 'expect';
+  expect.placeholder = '预期看到什么，比如：出现搜索结果列表';
+
+  const del = document.createElement('button');
+  del.className = 'btn-del';
+  del.textContent = '删除';
+  del.onclick = function () {
+    row.remove();
+    renumber();
+  };
+
+  row.appendChild(num);
+  row.appendChild(desc);
+  row.appendChild(expect);
+  row.appendChild(del);
+  stepsBox.appendChild(row);
+
+  renumber();
+  desc.focus();
+}
+
+// 重新排步骤序号，删掉中间某行后编号不会断
+function renumber() {
+  const rows = document.querySelectorAll('#steps .step');
+  rows.forEach(function (row, index) {
+    row.querySelector('.num').textContent = index + 1;
+  });
+}
+
+// 收集页面上填的内容
+function collectSteps() {
+  const rows = document.querySelectorAll('#steps .step');
+  const steps = [];
+  rows.forEach(function (row) {
+    const desc = row.querySelector('.desc').value.trim();
+    const expect = row.querySelector('.expect').value.trim();
+    if (desc) {
+      steps.push({ desc: desc, expect: expect });
+    }
+  });
+  return steps;
+}
+
+async function submitRun() {
+  const url = document.getElementById('url').value.trim();
+  const steps = collectSteps();
+  const progress = document.getElementById('progress');
+
+  if (!url) {
+    alert('请填被测地址');
+    return;
+  }
+  if (steps.length === 0) {
+    alert('至少填一个步骤');
+    return;
+  }
+
+  const button = document.getElementById('runButton');
+  button.disabled = true;
+  progress.innerHTML = '<span class="running">正在提交…</span>';
+
+  let response;
+  try {
+    response = await fetch('/api/runs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: url, steps: steps })
+    });
+  } catch (error) {
+    button.disabled = false;
+    progress.innerHTML = '<div class="err">提交失败，检查服务是否还在跑：' + error.message + '</div>';
+    return;
+  }
+
+  const data = await response.json();
+  if (!response.ok) {
+    button.disabled = false;
+    progress.innerHTML = '<div class="err">' + (data.detail || '提交失败') + '</div>';
+    return;
+  }
+
+  await poll(data.run_id);
+  button.disabled = false;
+}
+
+// 每两秒问一次进度，直到任务结束
+async function poll(runId) {
+  const progress = document.getElementById('progress');
+
+  while (true) {
+    let state;
+    try {
+      const response = await fetch('/api/runs/' + runId);
+      state = await response.json();
+    } catch (error) {
+      progress.innerHTML = '<div class="err">查进度失败：' + error.message + '</div>';
+      return;
+    }
+
+    if (state.status === 'running') {
+      progress.innerHTML = '<span class="running">正在跑第 ' + state.current + '/' + state.total +
+        ' 步：' + escapeHtml(state.current_desc) + '</span>';
+      await sleep(2000);
+      continue;
+    }
+
+    if (state.status === 'failed') {
+      progress.innerHTML = '<div class="err">执行出错：' + escapeHtml(state.error) + '</div>';
+      return;
+    }
+
+    const summary = state.summary;
+    progress.innerHTML =
+      '<div class="result-line">完成。共 ' + summary.total + ' 步，' +
+      '通过 ' + summary.pass + '，失败 ' + summary.fail + '，' +
+      '阻断 ' + summary.blocked + '，跳过 ' + summary.skipped + '。</div>' +
+      '<a href="/runs/' + runId + '/report.html" target="_blank">打开报告</a>';
+    return;
+  }
+}
+
+function sleep(milliseconds) {
+  return new Promise(function (resolve) { setTimeout(resolve, milliseconds); });
+}
+
+// 服务端返回的文字可能带特殊字符，塞进 html 前先转义
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text == null ? '' : String(text);
+  return div.innerHTML;
+}
+
+// 默认给三个空行，省得每次都要手动点加号
+addStep();
+addStep();
+addStep();
+</script>
+</body>
+</html>

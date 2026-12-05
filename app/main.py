@@ -1,85 +1,127 @@
 """接口入口。
 
-三个接口：
-- POST /api/runs          提交一次测试
-- GET  /api/runs/{id}     查任务进度和结果（前端轮询用）
-- GET  /                  打开填写页面
-
-另外把 runs 目录挂成静态资源，报告和截图直接能访问。
+页面是静态 HTML（登录守卫在 pages.py），数据走 /api。
+启动时建库、恢复中断的运行、清理过期会话。
 """
 
-import asyncio
+from contextlib import asynccontextmanager
+from urllib.parse import urlparse
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import config, runner
-from app.models import RunIn
-
-app = FastAPI(title="AI 测试")
-
-# 后台任务的引用要存住，不然可能被 Python 回收掉，任务就悄悄停了
-_background_tasks = set()
-
-
-@app.post("/api/runs")
-async def create_run(payload: RunIn):
-    """提交一次测试，立刻返回任务号，实际执行在后台跑。"""
-    if not payload.url.startswith("http"):
-        raise HTTPException(status_code=400, detail="被测地址要以 http 开头")
-
-    # 过滤掉空步骤，只保留填了内容的
-    steps = [step for step in payload.steps if step.desc.strip()]
-    if not steps:
-        raise HTTPException(status_code=400, detail="至少要填一个步骤")
-
-    # 同一秒提交两次会撞名，加个后缀区分
-    run_id = runner.new_run_id()
-    suffix = 1
-    while run_id in runner.RUNS or (config.RUNS_DIR / run_id).exists():
-        suffix += 1
-        run_id = f"{runner.new_run_id()}_{suffix}"
-
-    runner.RUNS[run_id] = {
-        "status": "running",
-        "total": len(steps),
-        "current": 0,
-        "current_desc": "",
-        "results": [],
-        "summary": None,
-        "error": "",
-    }
-
-    task = asyncio.create_task(runner.run_task(run_id, payload.url, steps))
-    _background_tasks.add(task)
-    # 任务结束后从集合里移除，避免越积越多
-    task.add_done_callback(_background_tasks.discard)
-
-    return {"run_id": run_id}
+from app import (
+    api_cases,
+    api_login_states,
+    api_runs,
+    api_settings,
+    auth,
+    config,
+    db,
+    login_capture,
+    pages,
+    repo,
+    runner,
+)
 
 
-@app.get("/api/runs/{run_id}")
-async def get_run(run_id: str):
-    """查任务状态。前端每两秒调一次，直到状态不是 running。"""
-    state = runner.RUNS.get(run_id)
-    if not state:
-        raise HTTPException(status_code=404, detail="没有这个任务")
-    return JSONResponse(state)
+@asynccontextmanager
+async def lifespan(_app):
+    db.init_db()
+    # 上次进程没跑完的任务不可能续上，统一标失败，避免前端一直转圈
+    repo.mark_stale_runs()
+    repo.delete_expired_sessions()
+
+    # 有头模式（调试看浏览器）强制单并发，避免同时弹好几个窗口
+    workers = 1 if not config.HEADLESS else config.MAX_PARALLEL_RUNS
+    await runner.start_workers(workers)
+    try:
+        yield
+    finally:
+        await login_capture.shutdown()
+        await runner.stop_workers()
 
 
-@app.get("/")
-async def index():
-    """返回填写页面。"""
-    return FileResponse(config.STATIC_DIR / "index.html")
+app = FastAPI(title="轻测", lifespan=lifespan)
+
+
+def _origin_allowed(origin, host, forwarded_proto=""):
+    """判断 Origin 是否与本次请求同源。
+
+    反向代理必须把浏览器原始 Host（含端口）转发过来：
+    Nginx 用 ``$http_host``，不能用 ``$host``（``$host`` 会丢掉端口）。
+    否则从 http://IP:8080 进来的请求，Origin 带 :8080、Host 不带，
+    所有写接口都会被误判成跨站。
+
+    TLS 终结在反向代理时，scheme 以 X-Forwarded-Proto 为准。
+    """
+    try:
+        parsed = urlparse(origin)
+    except ValueError:
+        return False
+    if parsed.scheme not in ("http", "https") or not parsed.netloc or not host:
+        return False
+    if parsed.netloc.lower() != host.lower():
+        return False
+
+    proto = (forwarded_proto or "").split(",")[0].strip().lower()
+    if proto and parsed.scheme != proto:
+        return False
+    return True
 
 
 @app.get("/sandbox")
 async def sandbox():
-    """本地自测沙箱，覆盖执行器现有能力。"""
+    """本地自测沙箱（静态控件页），用例可以直接指向它。"""
     return FileResponse(config.STATIC_DIR / "sandbox.html")
 
 
-# runs 目录要先建出来，不然挂载静态资源会报错
-config.RUNS_DIR.mkdir(parents=True, exist_ok=True)
-app.mount("/runs", StaticFiles(directory=config.RUNS_DIR), name="runs")
+@app.middleware("http")
+async def same_origin_guard(request: Request, call_next):
+    """写接口只接受同源请求。
+
+    Cookie 已经是 SameSite=Lax，这里再加一道 Origin 检查，
+    防止同站子域或反向代理配置错误带来的 CSRF 面。
+    """
+    if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.url.path.startswith(
+        "/api/"
+    ):
+        origin = request.headers.get("origin")
+        if origin and not _origin_allowed(
+            origin,
+            request.headers.get("host", ""),
+            request.headers.get("x-forwarded-proto", ""),
+        ):
+            return JSONResponse(status_code=403, content={"detail": "跨站请求被拒绝"})
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def cache_headers(request: Request, call_next):
+    """HTML 和接口禁止缓存，静态资源每次协商。
+
+    这个项目没有给 css/js 加版本号，如果浏览器强缓存了旧页面，
+    升级后会出现「先看到旧页、刷新才变新页」的假象。
+    - 页面/跳转/接口：no-store，永远回源
+    - 静态资源：no-cache，用 ETag 协商，文件改了下次一定拿到新的
+    """
+    response = await call_next(request)
+    if request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "no-cache"
+    else:
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
+
+
+app.include_router(auth.router)
+app.include_router(api_cases.router)
+app.include_router(api_settings.router)
+app.include_router(api_login_states.router)
+app.include_router(api_runs.router)
+app.include_router(pages.router)
+
+config.STATIC_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/static", StaticFiles(directory=config.STATIC_DIR), name="static")

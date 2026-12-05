@@ -1,7 +1,8 @@
 """全局配置。
 
-模型网关那几项必须填对，否则跑不起来。
-其余阈值都是经验值，跑几次觉得不合适再调。
+模型网关这几项只是"兜底默认值"：登录后到「系统设置」里配置的
+接口地址 / Key / 模型名会优先使用（存在 SQLite 里，按用户隔离）。
+其他阈值都是经验值，跑几次觉得不合适再调。
 """
 
 import os
@@ -150,6 +151,10 @@ PAGE_OPEN_TIMEOUT = 30_000
 MAX_ACTION_ROUNDS = 8
 # 一个步骤最多跑多少秒，超过就判定阻断
 MAX_STEP_SECONDS = 120
+# 模型给的单次 wait / click_when 等待上限。
+# 不封顶的话，模型返回 ms=600000 就能把 worker 占十分钟，而且没有取消入口。
+MAX_ACTION_WAIT_MS = 30_000
+MAX_CLICK_WHEN_MS = 30_000
 # 连续几轮做完全一样的动作、且页面文字没变化，就判定卡住
 STUCK_SAME_ROUNDS = 3
 # 每个动作执行后等多久让页面反应，单位毫秒
@@ -158,6 +163,20 @@ ACTION_WAIT_MS = 800
 MAX_ELEMENTS = 60
 # 页面文字最多截取多少字
 MAX_PAGE_TEXT = 3000
+
+# ---------- 批量执行 ----------
+# 同时跑几个任务。2 个 Chromium 对 8G 内存的机器比较稳；机器好可以调到 3
+MAX_PARALLEL_RUNS = max(1, int(os.getenv("MAX_PARALLEL_RUNS", "2")))
+# 一次批量最多勾多少条用例，防止误点把队列打满
+MAX_BATCH_CASES = max(1, int(os.getenv("MAX_BATCH_CASES", "20")))
+# 等待队列上限，超过就直接拒绝，不无限堆任务
+MAX_QUEUE_SIZE = max(1, int(os.getenv("MAX_QUEUE_SIZE", "100")))
+
+# 登录态：最多几套、捕获窗口多久自动关闭、密钥文件
+LOGIN_STATE_MAX = max(1, int(os.getenv("LOGIN_STATE_MAX", "10")))
+LOGIN_CAPTURE_TIMEOUT = max(60, int(os.getenv("LOGIN_CAPTURE_TIMEOUT", "600")))
+LOGIN_STATE_KEY = os.getenv("LOGIN_STATE_KEY", "")
+LOGIN_STATE_KEY_FILE = BASE_DIR / "data" / "login_state.key"
 
 # ---------- 阻断判断规则 ----------
 # 页面文字里出现这些词，就认为页面出了异常。
@@ -188,10 +207,39 @@ CAPTCHA_KEYWORDS = [
     "安全验证",
     "人机验证",
     "滑块验证",
+    "拖动滑块",
+    "拖动下方滑块",
+    "按住滑块",
+    "滑块完成验证",
+    "拖动到最右",
     "Slide CAPTCHA",
     "Verify you are human",
     "Checking your browser",
     "Just a moment...",
+]
+# iframe / 资源 URL 命中这些片段，也按验证码挑战处理
+CAPTCHA_URL_KEYWORDS = [
+    "captcha",
+    "punish",
+    "_____tmd_____",
+    "baxia",
+    "x5sec",
+    "nocaptcha",
+]
+
+# 目标站点直接拒绝访问/风控拦截，不是普通断言失败，继续跑后面的步骤没有意义
+ACCESS_BLOCK_KEYWORDS = [
+    "访问暂时受限",
+    "访问受限",
+    "触发了安全防护",
+    "请求触发了安全防护",
+    "请求过于频繁",
+    "操作过于频繁",
+    "事件编号",
+    "请稍后再试",
+    "Access Denied",
+    "Forbidden",
+    "Rate limit",
 ]
 # 页面标题命中这些词也认为是验证码挑战页
 CAPTCHA_TITLE_KEYWORDS = [

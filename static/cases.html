@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>用例 · 轻测</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar"></header>
+
+<main class="page">
+  <nav class="breadcrumb rise" id="crumb" aria-label="面包屑">
+    <a href="/home">首页</a>
+    <span class="sep">/</span>
+    <a href="/sets">用例集管理</a>
+    <span class="sep">/</span>
+    <span class="current" id="crumbSet">用例集</span>
+  </nav>
+
+  <header class="page-head rise">
+    <div>
+      <div class="eyebrow">Cases</div>
+      <h1 class="page-title" id="setTitle">用例集</h1>
+      <p class="page-sub" id="setDesc">正在加载…</p>
+      <div class="set-meta" style="padding-top:12px;margin-top:0">
+        <span class="chip ghost" id="setUrl">未填地址</span>
+        <span class="chip ghost" id="setCaseCount">0 条用例</span>
+      </div>
+    </div>
+    <div class="head-actions">
+      <button class="btn btn-primary" id="newCaseBtn" type="button">
+        <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        新建用例
+      </button>
+    </div>
+  </header>
+
+  <div class="error-banner" id="loadError" role="alert" hidden></div>
+
+  <div class="skeleton-list" id="caseSkeleton" aria-hidden="true">
+    <div class="skeleton skeleton-row"></div>
+    <div class="skeleton skeleton-row"></div>
+    <div class="skeleton skeleton-row"></div>
+    <div class="skeleton skeleton-row"></div>
+  </div>
+
+  <div class="case-list" id="caseList" hidden></div>
+
+  <div class="empty" id="caseEmpty" hidden>
+    <div class="empty-art" aria-hidden="true">
+      <span class="mascot sun"></span>
+      <span class="mascot ink"></span>
+    </div>
+    <h3>这个集里还没有用例</h3>
+    <p>从一条最简单的主流程开始，比如「登录成功」。</p>
+    <button class="btn btn-primary" type="button" data-new-case>新建用例</button>
+  </div>
+</main>
+
+<!-- 新建用例 -->
+<div class="modal" id="modalCase" aria-hidden="true">
+  <div class="modal-scrim" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalCaseTitle">
+    <button class="btn-icon modal-close" type="button" data-close aria-label="关闭">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+    <h2 id="modalCaseTitle">新建用例</h2>
+    <p class="modal-sub">先起个名字，步骤进去再写。</p>
+    <form id="caseForm" novalidate>
+      <label class="field" style="margin-bottom:0">
+        <span class="label">用例名称 <span class="optional">必填</span></span>
+        <input class="input" id="caseName" maxlength="60" placeholder="比如：登录成功" autocomplete="off">
+        <span class="field-error" id="caseNameErr" role="alert">给这条用例起个名字吧</span>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close>取消</button>
+        <button type="submit" class="btn btn-primary" id="caseNameSubmit">创建并编辑</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="/static/common.js"></script>
+<script src="/static/cases.js"></script>
+</body>
+</html>

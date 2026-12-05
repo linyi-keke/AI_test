@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>轻测 · 设计原型</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 图标精灵 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-dn" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></symbol>
+</svg>
+
+<!-- ============================ 登录 / 注册 ============================ -->
+<section class="screen active" id="screen-login">
+  <div class="auth">
+    <div class="auth-left">
+      <div class="auth-logo">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>轻测</span>
+      </div>
+
+      <p class="mobile-tagline">把回归测试，变成点几下的事。</p>
+      <div class="mobile-mascots" aria-hidden="true">
+        <span class="mascot purple"></span>
+        <span class="mascot coral"></span>
+        <span class="mascot sun"></span>
+        <span class="mascot ink"></span>
+      </div>
+
+      <div class="auth-copy">
+        <h2>把回归测试，<br>变成点几下的事。</h2>
+        <p>不用写脚本，不用记选择器。把步骤和预期写下来，剩下的交给它。</p>
+      </div>
+
+      <div class="characters-wrapper">
+        <div class="characters-scene" id="characters-scene" aria-hidden="true">
+          <div class="character char-purple" id="char-purple">
+            <div class="eyes" id="purple-eyes" style="left:45px;top:40px;gap:28px;">
+              <div class="eyeball" id="purple-eye-l" style="width:18px;height:18px;">
+                <div class="pupil" id="purple-pupil-l" style="width:7px;height:7px;"></div>
+              </div>
+              <div class="eyeball" id="purple-eye-r" style="width:18px;height:18px;">
+                <div class="pupil" id="purple-pupil-r" style="width:7px;height:7px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="character char-black" id="char-black">
+            <div class="eyes" id="black-eyes" style="left:26px;top:32px;gap:20px;">
+              <div class="eyeball" id="black-eye-l" style="width:16px;height:16px;">
+                <div class="pupil" id="black-pupil-l" style="width:6px;height:6px;"></div>
+              </div>
+              <div class="eyeball" id="black-eye-r" style="width:16px;height:16px;">
+                <div class="pupil" id="black-pupil-r" style="width:6px;height:6px;"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="character char-orange" id="char-orange">
+            <div class="eyes" id="orange-eyes" style="left:82px;top:90px;gap:28px;">
+              <div class="bare-pupil" id="orange-pupil-l"></div>
+              <div class="bare-pupil" id="orange-pupil-r"></div>
+            </div>
+            <div class="orange-mouth" id="orange-mouth" style="left:90px;top:120px;"></div>
+          </div>
+
+          <div class="character char-yellow" id="char-yellow">
+            <div class="eyes" id="yellow-eyes" style="left:52px;top:40px;gap:20px;">
+              <div class="bare-pupil" id="yellow-pupil-l"></div>
+              <div class="bare-pupil" id="yellow-pupil-r"></div>
+            </div>
+            <div class="yellow-mouth" id="yellow-mouth" style="left:40px;top:88px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-footer">
+        <span class="dot" style="background:#21a98a"></span>
+        <span>内网自用 · 数据不出本地 · 会话保留 30 天</span>
+      </div>
+    </div>
+
+    <div class="auth-right">
+      <div class="auth-form" data-mode="login">
+        <div class="auth-tabs" data-active="login" role="tablist" aria-label="登录或注册">
+          <span class="tab-indicator" aria-hidden="true"></span>
+          <button class="tab" id="tabLogin" role="tab" aria-selected="true" type="button">登录</button>
+          <button class="tab" id="tabRegister" role="tab" aria-selected="false" type="button">注册</button>
+        </div>
+
+        <div class="auth-head">
+          <h1 id="authTitle">欢迎回来</h1>
+          <p id="authSub">继续把该测的测完。</p>
+        </div>
+
+        <form id="authForm" novalidate>
+          <div class="field-line">
+            <label class="label" for="loginUser">用户名</label>
+            <div class="control">
+              <input id="loginUser" name="username" type="text" autocomplete="username"
+                     placeholder="比如 zhangsan" spellcheck="false">
+            </div>
+            <div class="field-error" id="errUser">用户名至少 3 个字符</div>
+          </div>
+
+          <div class="field-line only-register">
+            <label class="label" for="regName">昵称 <span class="optional">选填</span></label>
+            <div class="control">
+              <input id="regName" name="nickname" type="text" autocomplete="nickname"
+                     placeholder="想让首页怎么称呼你">
+            </div>
+          </div>
+
+          <div class="field-line">
+            <label class="label" for="loginPass">密码</label>
+            <div class="control">
+              <input id="loginPass" name="password" type="password" autocomplete="current-password"
+                     placeholder="至少 6 位">
+              <button class="toggle-password" id="togglePassword" type="button" aria-label="显示密码">
+                <svg id="eyeIcon" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-eye"/></svg>
+                <svg id="eyeOffIcon" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><use href="#i-eye-off"/></svg>
+              </button>
+            </div>
+            <div class="field-error" id="errPass">密码至少 6 位</div>
+          </div>
+
+          <div class="field-line only-register">
+            <label class="label" for="regConfirm">再输一次密码</label>
+            <div class="control">
+              <input id="regConfirm" name="confirm" type="password" autocomplete="new-password"
+                     placeholder="确认一下，别打错">
+            </div>
+            <div class="field-error" id="errConfirm">两次输入的密码不一样</div>
+          </div>
+
+          <div class="auth-error" id="authError" role="alert"></div>
+
+          <button class="auth-submit" id="authSubmit" type="submit">
+            <span class="btn-text" id="authSubmitText">登录</span>
+            <span class="btn-hover" aria-hidden="true">
+              <span id="authSubmitHover">登录</span>
+              <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow"/></svg>
+            </span>
+          </button>
+        </form>
+
+        <div class="auth-switch" id="authSwitchWrap">
+          还没有账号？<button type="button" id="authSwitch">注册一个</button>
+        </div>
+
+        <div class="auth-legal">原型演示，不校验真实账号 · 密码以 <b>wrong</b> 开头可以看角色摇头</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 正式界面 ============================ -->
+<div id="app" style="display:none">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#" data-nav="home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>轻测</span>
+      </a>
+      <span class="topbar-spacer"></span>
+      <div class="user">
+        <button class="user-trigger" id="userTrigger" aria-expanded="false" aria-haspopup="menu">
+          <span class="avatar" id="userAvatar">张</span>
+          <span class="user-name" id="userName">张同学</span>
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-down"/></svg>
+        </button>
+        <div class="user-menu" id="userMenu" role="menu">
+          <button type="button" id="menuLogout">
+            <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-x"/></svg>
+            退出登录
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 首页 -->
+    <section class="screen" id="screen-home">
+      <div class="page">
+        <header class="greeting rise">
+          <div class="date" id="greetDate"></div>
+          <h1>
+            <span id="greetText">下午好，</span><span class="name"><span id="greetName">张同学</span>
+              <svg viewBox="0 0 120 12" preserveAspectRatio="none" fill="none" aria-hidden="true">
+                <path d="M2 8c12-7 22 3 36-2s26 5 40-2 26 3 40-1" stroke="#FF8A5C" stroke-width="3" stroke-linecap="round"/>
+              </svg>
+            </span>
+          </h1>
+          <p class="sub" id="greetSub">稳稳地把今天的回归跑完。</p>
+        </header>
+
+        <div class="module-grid">
+          <a class="module-card m-purple rise" href="#" data-nav="sets">
+            <div class="module-top">
+              <span class="mascot purple" aria-hidden="true"></span>
+              <span class="chip">可用</span>
+            </div>
+            <h3>用例集管理</h3>
+            <p>按集管理用例，步骤和预期写得清清楚楚。</p>
+            <span class="module-go">进入 <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow"/></svg></span>
+          </a>
+
+          <a class="module-card m-coral rise" href="#" id="quickCard">
+            <div class="module-top">
+              <span class="mascot coral" aria-hidden="true"></span>
+              <span class="chip coral">可用</span>
+            </div>
+            <h3>UI 快速检测</h3>
+            <p>填个地址，临时跑一次，不用先建用例。</p>
+            <span class="module-go">进入 <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-arrow"/></svg></span>
+          </a>
+
+          <div class="module-card m-sun is-soon rise">
+            <div class="module-top">
+              <span class="mascot sun shy" aria-hidden="true"></span>
+              <span class="chip ghost">开发中</span>
+            </div>
+            <h3>移动端测试</h3>
+            <p>同一套用例，换到手机屏幕再跑一遍。</p>
+            <span class="module-go">敬请期待</span>
+          </div>
+
+          <div class="module-card m-mint is-soon rise">
+            <div class="module-top">
+              <span class="mascot ink shy" aria-hidden="true"></span>
+              <span class="chip ghost">开发中</span>
+            </div>
+            <h3>定时任务</h3>
+            <p>每天几点自动跑，跑完把结果告诉你。</p>
+            <span class="module-go">敬请期待</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 用例集列表 -->
+    <section class="screen" id="screen-sets">
+      <div class="page">
+        <nav class="breadcrumb rise">
+          <a href="#" data-nav="home">首页</a>
+          <span class="sep">/</span>
+          <span class="current">用例集管理</span>
+        </nav>
+
+        <header class="page-head rise">
+          <div>
+            <div class="eyebrow">Test suites</div>
+            <h1 class="page-title">用例集</h1>
+            <p class="page-sub">按业务或功能分集，一个集里的用例共享同一个被测地址。
+              <span class="chip ghost" id="setCount" style="margin-left:8px">0 个</span>
+            </p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-primary" id="newSetBtn">
+              <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><use href="#i-plus"/></svg>
+              新建用例集
+            </button>
+          </div>
+        </header>
+
+        <div class="set-grid" id="setGrid"></div>
+
+        <div class="empty" id="setEmpty" style="display:none">
+          <div class="empty-art" aria-hidden="true">
+            <span class="mascot purple"></span>
+            <span class="mascot coral"></span>
+          </div>
+          <h3>这里还空着</h3>
+          <p>先建一个用例集，把同一类用例归到一起。比如「登录与账号」。</p>
+          <button class="btn btn-primary" data-new-set>新建用例集</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 用例列表 -->
+    <section class="screen" id="screen-cases">
+      <div class="page">
+        <nav class="breadcrumb rise">
+          <a href="#" data-nav="home">首页</a>
+          <span class="sep">/</span>
+          <a href="#" data-nav="sets">用例集管理</a>
+          <span class="sep">/</span>
+          <span class="current" id="caseSetCrumb">登录与账号</span>
+        </nav>
+
+        <header class="page-head rise">
+          <div>
+            <div class="eyebrow">Cases</div>
+            <h1 class="page-title" id="caseSetTitle">登录与账号</h1>
+            <p class="page-sub" id="caseSetDesc">登录、注册两条主流程。</p>
+            <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+              <span class="chip ghost" id="caseSetUrl">demo.example.com</span>
+              <span class="chip ghost" id="caseSetCount">6 条用例</span>
+            </div>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-primary" id="newCaseBtn">
+              <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><use href="#i-plus"/></svg>
+              新建用例
+            </button>
+          </div>
+        </header>
+
+        <div class="case-list" id="caseList"></div>
+
+        <div class="empty" id="caseEmpty" style="display:none">
+          <div class="empty-art" aria-hidden="true">
+            <span class="mascot sun"></span>
+            <span class="mascot ink"></span>
+          </div>
+          <h3>这个集里还没有用例</h3>
+          <p>从一条最简单的主流程开始，比如「登录成功」。</p>
+          <button class="btn btn-primary" data-new-case>新建用例</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 用例编辑 -->
+    <section class="screen" id="screen-editor">
+      <div class="page">
+        <div class="editor">
+          <div class="editor-bar rise">
+            <nav class="breadcrumb crumbs" id="editorCrumbs"></nav>
+            <span class="save-state" id="saveState"><span class="dot"></span>已保存</span>
+            <button class="btn-icon" id="deleteCaseBtn" aria-label="删除这条用例" title="删除这条用例">
+              <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-trash"/></svg>
+            </button>
+            <button class="btn btn-primary btn-sm" id="saveBtn">保存</button>
+          </div>
+
+          <input class="title-input rise" id="caseTitle" placeholder="给这条用例起个名字" maxlength="60" aria-label="用例名称">
+
+          <div class="editor-meta rise">
+            <label class="label" for="caseUrl">被测地址覆盖 <span class="optional">选填</span></label>
+            <input class="input" id="caseUrl" placeholder="留空就用用例集的地址">
+            <div class="helper" id="inheritUrl">留空则使用用例集地址：https://demo.example.com</div>
+          </div>
+
+          <div class="steps-head rise">
+            <h2>步骤和预期</h2>
+            <span class="count" id="stepCount">0 步</span>
+          </div>
+
+          <div class="step-list" id="stepList"></div>
+
+          <button class="add-step rise" id="addStep">
+            <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><use href="#i-plus"/></svg>
+            添加一步
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ============================ 弹窗 ============================ -->
+
+<!-- 新建用例集 -->
+<div class="modal" id="modalSet" aria-hidden="true">
+  <div class="modal-scrim" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalSetTitle">
+    <button class="btn-icon modal-close" data-close aria-label="关闭">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><use href="#i-x"/></svg>
+    </button>
+    <h2 id="modalSetTitle">新建用例集</h2>
+    <p class="modal-sub">一个集对应一个被测系统，集里的用例共用地址。</p>
+    <form id="setForm" novalidate>
+      <label class="field">
+        <span class="label">名称 <span class="optional">必填</span></span>
+        <input class="input" id="setName" maxlength="40" placeholder="比如：登录与账号">
+        <span class="field-error" id="setNameErr">给这个集起个名字吧</span>
+      </label>
+      <label class="field">
+        <span class="label">描述 <span class="optional">选填</span></span>
+        <textarea class="textarea" id="setDesc" maxlength="200" placeholder="这个集大概覆盖什么"></textarea>
+      </label>
+      <label class="field" style="margin-bottom:0">
+        <span class="label">被测地址 <span class="optional">选填，运行时必填</span></span>
+        <input class="input" id="setUrl" placeholder="https://demo.example.com">
+        <span class="field-error" id="setUrlErr">地址要以 http:// 或 https:// 开头</span>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close>取消</button>
+        <button type="submit" class="btn btn-primary">创建</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 新建用例 -->
+<div class="modal" id="modalCase" aria-hidden="true">
+  <div class="modal-scrim" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalCaseTitle">
+    <button class="btn-icon modal-close" data-close aria-label="关闭">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><use href="#i-x"/></svg>
+    </button>
+    <h2 id="modalCaseTitle">新建用例</h2>
+    <p class="modal-sub">先起个名字，步骤进去再写。</p>
+    <form id="caseForm" novalidate>
+      <label class="field" style="margin-bottom:0">
+        <span class="label">用例名称 <span class="optional">必填</span></span>
+        <input class="input" id="caseName" maxlength="60" placeholder="比如：登录成功">
+        <span class="field-error" id="caseNameErr">给这条用例起个名字吧</span>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close>取消</button>
+        <button type="submit" class="btn btn-primary">创建并编辑</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 确认删除 -->
+<div class="modal" id="modalConfirm" aria-hidden="true">
+  <div class="modal-scrim" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle">确认删除？</h2>
+    <p class="modal-sub" id="confirmText">删除后不可恢复。</p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" data-close>再想想</button>
+      <button type="button" class="btn btn-danger" id="confirmOk">删除</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <span id="toastText"></span>
+  <button type="button" id="toastAction" style="display:none">撤销</button>
+</div>
+
+<script src="characters.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

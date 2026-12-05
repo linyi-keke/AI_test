@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>用例集 · 轻测</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar"></header>
+
+<main class="page">
+  <nav class="breadcrumb rise" aria-label="面包屑">
+    <a href="/home">首页</a>
+    <span class="sep">/</span>
+    <span class="current">用例集管理</span>
+  </nav>
+
+  <header class="page-head rise">
+    <div>
+      <div class="eyebrow">Test suites</div>
+      <h1 class="page-title">用例集</h1>
+      <p class="page-sub">按业务或功能分集，一个集里的用例共享同一个被测地址。<span class="chip ghost" id="setCount">0 个</span></p>
+    </div>
+    <div class="head-actions">
+      <button class="btn btn-primary" id="newSetBtn" type="button">
+        <svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        新建用例集
+      </button>
+    </div>
+  </header>
+
+  <div class="error-banner" id="loadError" role="alert" hidden></div>
+
+  <div class="skeleton-grid" id="setSkeleton" aria-hidden="true">
+    <div class="skeleton skeleton-card"></div>
+    <div class="skeleton skeleton-card"></div>
+    <div class="skeleton skeleton-card"></div>
+    <div class="skeleton skeleton-card"></div>
+  </div>
+
+  <div class="set-grid" id="setGrid" hidden></div>
+
+  <div class="empty" id="setEmpty" hidden>
+    <div class="empty-art" aria-hidden="true">
+      <span class="mascot purple"></span>
+      <span class="mascot coral"></span>
+    </div>
+    <h3>这里还空着</h3>
+    <p>先建一个用例集，把同一类用例归到一起。比如「登录与账号」。</p>
+    <button class="btn btn-primary" type="button" data-new-set>新建用例集</button>
+  </div>
+</main>
+
+<!-- 新建 / 重命名用例集（同一个弹窗） -->
+<div class="modal" id="modalSet" aria-hidden="true">
+  <div class="modal-scrim" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalSetTitle">
+    <button class="btn-icon modal-close" type="button" data-close aria-label="关闭">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+    <h2 id="modalSetTitle">新建用例集</h2>
+    <p class="modal-sub" id="modalSetSub">一个集对应一个被测系统，集里的用例共用地址。</p>
+
+    <div class="error-banner" id="setFormError" role="alert" hidden></div>
+
+    <form id="setForm" novalidate>
+      <label class="field">
+        <span class="label">名称 <span class="optional">必填</span></span>
+        <input class="input" id="setName" maxlength="40" placeholder="比如：登录与账号" autocomplete="off">
+        <span class="field-error" id="setNameErr" role="alert">给这个集起个名字吧</span>
+      </label>
+      <label class="field">
+        <span class="label">描述 <span class="optional">选填</span></span>
+        <textarea class="textarea" id="setDesc" maxlength="200" placeholder="这个集大概覆盖什么"></textarea>
+      </label>
+      <label class="field" style="margin-bottom:0">
+        <span class="label">被测地址 <span class="optional">选填，运行时必填</span></span>
+        <input class="input" id="setUrl" placeholder="https://demo.example.com" autocomplete="off" spellcheck="false">
+        <span class="field-error" id="setUrlErr" role="alert">地址要以 http:// 或 https:// 开头</span>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close>取消</button>
+        <button type="submit" class="btn btn-primary" id="setNameSubmit">创建</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 执行用例集 -->
+<div class="modal" id="modalRunSet" aria-hidden="true">
+  <div class="modal-scrim" data-close></div>
+  <div class="modal-card modal-card-wide" role="dialog" aria-modal="true" aria-labelledby="modalRunSetTitle">
+    <button class="btn-icon modal-close" type="button" data-close aria-label="关闭">
+      <svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+    <h2 id="modalRunSetTitle">执行用例</h2>
+    <p class="modal-sub" id="modalRunSetSub">正在读取用例…</p>
+
+    <div class="exec-select-head">
+      <span>选择要执行的用例</span>
+      <button class="link-btn" id="selectAllCases" type="button" disabled>全选可执行</button>
+    </div>
+
+    <div class="exec-case-picker" id="execCasePicker"></div>
+
+    <div class="exec-dep-warning" id="execDepWarning" role="alert" hidden>
+      <span class="exec-dep-text" id="execDepText"></span>
+      <button class="link-btn" id="addMissingDeps" type="button">勾选全部依赖</button>
+    </div>
+
+    <div class="field exec-mode-field">
+      <span class="label" id="execModeLabel">执行方式</span>
+      <div class="segment" role="radiogroup" aria-labelledby="execModeLabel">
+        <button type="button" role="radio" data-mode="parallel" aria-checked="true">并行 2 条</button>
+        <button type="button" role="radio" data-mode="serial" aria-checked="false">逐条执行</button>
+      </div>
+      <div class="exec-mode-hint" id="execModeHint" hidden>检测到前置依赖，已切换逐条执行</div>
+    </div>
+
+    <div class="error-banner" id="execFormError" role="alert" hidden></div>
+
+    <div class="modal-actions exec-modal-actions">
+      <span class="exec-count" id="execSelectedCount">已选 0 条</span>
+      <button type="button" class="btn btn-ghost" data-close>取消</button>
+      <button type="button" class="btn btn-primary" id="execSubmit" disabled>执行 0 条</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/common.js"></script>
+<script src="/static/sets.js"></script>
+</body>
+</html>

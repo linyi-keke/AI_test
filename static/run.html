@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>运行详情 · 轻测</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar"></header>
+
+<main class="page page-run">
+  <nav class="breadcrumb rise" aria-label="面包屑">
+    <a href="/home">首页</a>
+    <span class="sep">/</span>
+    <a href="/sets">用例集管理</a>
+    <span class="sep">/</span>
+    <a id="crumbSet" href="/sets" hidden>用例集</a>
+    <span class="sep" id="crumbSetSep" hidden>/</span>
+    <span class="current" id="crumbName">运行详情</span>
+  </nav>
+
+  <div class="error-banner" id="runError" role="alert" hidden></div>
+
+  <div class="skeleton-stack run-skeleton" id="runSkeleton" aria-hidden="true">
+    <div class="skeleton-head">
+      <div class="skeleton skeleton-spin"></div>
+      <div class="skeleton skeleton-line" style="width:200px"></div>
+    </div>
+    <div class="skeleton skeleton-title" style="width:56%"></div>
+    <div class="skeleton skeleton-block" style="height:132px"></div>
+    <div class="skeleton skeleton-block" style="height:196px"></div>
+    <div class="skeleton skeleton-block" style="height:196px"></div>
+  </div>
+
+  <div id="runContent" hidden>
+    <section class="run-head rise" id="runHead"></section>
+
+    <div class="run-toolbar" id="runToolbar" hidden>
+      <h2>步骤</h2>
+      <span class="count" id="runStepCount"></span>
+    </div>
+
+    <div class="run-steps" id="runSteps"></div>
+
+    <div class="empty" id="runEmpty" hidden>
+      <div class="empty-art" aria-hidden="true">
+        <span class="mascot purple"></span>
+        <span class="mascot coral"></span>
+      </div>
+      <h3>这次运行还没有步骤记录</h3>
+      <p>可能是运行刚创建，还没开始写步骤结果。等一会儿刷新看看。</p>
+      <button class="btn btn-secondary" id="refreshBtn" type="button">刷新一下</button>
+    </div>
+  </div>
+
+  <div class="empty" id="notFound" hidden>
+    <div class="empty-art" aria-hidden="true">
+      <span class="mascot sun"></span>
+      <span class="mascot ink"></span>
+    </div>
+    <h3>没有找到这次运行</h3>
+    <p>可能已经被清理，或者链接不对。回首页重新挑一条用例吧。</p>
+    <a class="btn btn-primary" href="/home">回首页</a>
+  </div>
+</main>
+
+<script src="/static/common.js"></script>
+<script src="/static/run.js"></script>
+</body>
+</html>
