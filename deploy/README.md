@@ -68,7 +68,8 @@ sudo apt update
 Windows PowerShell，在项目根目录：
 
 ```powershell
-tar -czf ..\ai_test.tar.gz --exclude=.venv --exclude=runs --exclude=data --exclude=.runtime-tmp --exclude=.tmp --exclude=.browsers --exclude=.idea --exclude=__pycache__ --exclude=.git .
+# 只打包要发布的目录；不要用 `tar ... .`，否则 data/、runs/、.venv、pip-* 都可能被带进去
+tar -czf ..\ai_test.tar.gz --exclude=__pycache__ --exclude="*.pyc" .gitignore README.md requirements.txt run.py app deploy docs prototype static testcases tests
 scp ..\ai_test.tar.gz 你的用户名@192.168.x.x:/tmp/
 ```
 

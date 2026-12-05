@@ -21,6 +21,7 @@
 
   const backToEditor = $('backToEditor');
   const newStateBtn = $('newStateBtn');
+  const importStateBtn = $('importStateBtn');
   const pageError = $('pageError');
   const stateCount = $('stateCount');
   const stateMax = $('stateMax');
@@ -35,6 +36,20 @@
   const newFormError = $('newFormError');
   const cancelNew = $('cancelNew');
   const startCaptureBtn = $('startCaptureBtn');
+
+  const importPanel = $('importPanel');
+  const closeImportPanel = $('closeImportPanel');
+  const importForm = $('importForm');
+  const importName = $('importName');
+  const importNameErr = $('importNameErr');
+  const importUrl = $('importUrl');
+  const importUrlErr = $('importUrlErr');
+  const importCookie = $('importCookie');
+  const importCookieErr = $('importCookieErr');
+  const importFormError = $('importFormError');
+  const importTransportHint = $('importTransportHint');
+  const cancelImport = $('cancelImport');
+  const importSubmit = $('importSubmit');
 
   const capturePanel = $('capturePanel');
   const captureTitle = $('captureTitle');
@@ -74,6 +89,7 @@
     captureSaving: false,
     captureDone: false,
     starting: false,
+    importBusy: false,
     renameId: null,
     renameBusy: false
   };
@@ -89,16 +105,19 @@
   function applyMode() {
     const mode = state.mode;
     newPanel.hidden = mode !== 'new';
+    importPanel.hidden = mode !== 'import';
     capturePanel.hidden = mode !== 'capture';
     captureFailedPanel.hidden = mode !== 'failed';
     listSection.hidden = mode === 'capture' || mode === 'failed' ||
-      (mode === 'new' && state.items.length === 0);
+      ((mode === 'new' || mode === 'import') && state.items.length === 0);
 
     const full = state.count >= state.max;
     newStateBtn.disabled = state.loading || full || Boolean(state.capture);
     newStateBtn.title = state.capture
       ? '先完成或取消当前的登录窗口'
       : (full ? '最多保存 ' + state.max + ' 套，先删一套再新建' : '');
+    importStateBtn.disabled = state.loading || full || Boolean(state.capture);
+    importStateBtn.title = newStateBtn.title;
 
     if (mode === 'new') {
       $('newPanelTitle').textContent = '新建登录态';
@@ -113,9 +132,15 @@
     newStateBtn.title = state.capture
       ? '先完成或取消当前的登录窗口'
       : (full ? '最多保存 ' + state.max + ' 套，先删一套再新建' : '');
+    importStateBtn.disabled = state.loading || full || Boolean(state.capture);
+    importStateBtn.title = newStateBtn.title;
   }
 
   function setMode(mode) {
+    if (mode !== 'import' && importCookie) {
+      // Cookie 只应停留在当前导入表单里；切走时立即清掉
+      importCookie.value = '';
+    }
     state.mode = mode;
     applyMode();
   }
@@ -129,6 +154,38 @@
     App.hideError(newFormError);
   }
 
+  function resetImportForm() {
+    importForm.reset();
+    importName.value = '';
+    importUrl.value = '';
+    importCookie.value = '';
+    setFieldError(importName, importNameErr, '');
+    setFieldError(importUrl, importUrlErr, '');
+    setFieldError(importCookie, importCookieErr, '');
+    App.hideError(importFormError);
+  }
+
+  function openImportForm() {
+    if (state.capture) {
+      App.toast('先完成或取消当前的登录窗口');
+      return;
+    }
+    if (state.count >= state.max) {
+      App.toast('最多保存 ' + state.max + ' 套，先删一套再新建');
+      return;
+    }
+    App.hideError(pageError);
+    if (state.mode !== 'import') resetImportForm();
+    importTransportHint.hidden = location.protocol === 'https:';
+    setMode('import');
+    setTimeout(() => importName.focus(), 60);
+  }
+
+  function closeImportForm() {
+    resetImportForm();
+    setMode(state.items.length ? 'list' : 'new');
+  }
+
   function openNewForm() {
     if (state.capture) {
       App.toast('先完成或取消当前的登录窗口');
@@ -139,6 +196,7 @@
       return;
     }
     App.hideError(pageError);
+    if (state.mode === 'import') resetImportForm();
     if (state.mode !== 'new') resetNewForm();
     setMode('new');
     setTimeout(() => stateName.focus(), 60);
@@ -562,6 +620,77 @@
 
   stateName.addEventListener('input', () => setFieldError(stateName, stateNameErr, ''));
   stateUrl.addEventListener('input', () => setFieldError(stateUrl, stateUrlErr, ''));
+
+  /* ============================ 导入 Cookie ============================ */
+
+  importStateBtn.addEventListener('click', openImportForm);
+  closeImportPanel.addEventListener('click', closeImportForm);
+  cancelImport.addEventListener('click', closeImportForm);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-import-state]'), (button) => {
+    button.addEventListener('click', openImportForm);
+  });
+
+  importName.addEventListener('input', () => setFieldError(importName, importNameErr, ''));
+  importUrl.addEventListener('input', () => setFieldError(importUrl, importUrlErr, ''));
+  importCookie.addEventListener('input', () => setFieldError(importCookie, importCookieErr, ''));
+
+  importForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (state.importBusy) return;
+
+    const name = importName.value.trim();
+    const loginUrl = importUrl.value.trim();
+    const cookieHeader = importCookie.value.trim();
+
+    const nameMessage = name ? '' : '给这套登录态起个名字';
+    const urlMessage = !loginUrl
+      ? '填一下登录地址'
+      : (/^https?:\/\/\S+$/i.test(loginUrl) ? '' : '登录地址要以 http:// 或 https:// 开头');
+    const cookieMessage = cookieHeader ? '' : '请粘贴 Cookie';
+
+    setFieldError(importName, importNameErr, nameMessage);
+    setFieldError(importUrl, importUrlErr, urlMessage);
+    setFieldError(importCookie, importCookieErr, cookieMessage);
+    App.hideError(importFormError);
+
+    if (nameMessage) { importName.focus(); return; }
+    if (urlMessage) { importUrl.focus(); return; }
+    if (cookieMessage) { importCookie.focus(); return; }
+
+    state.importBusy = true;
+    App.setBusy(importSubmit, true, '正在保存…');
+
+    try {
+      const profile = await App.api('/api/login-states/import', {
+        method: 'POST',
+        body: {
+          name: name,
+          login_url: loginUrl,
+          cookie_header: cookieHeader
+        }
+      });
+      // 提交成功后立即从 DOM 清掉，避免 Cookie 继续留在页面上
+      importCookie.value = '';
+      resetImportForm();
+      setMode('list');
+      App.toast('登录态已导入' + (profile && profile.name ? '：' + profile.name : '。'));
+      await loadProfiles();
+    } catch (error) {
+      if (error.status !== 401) {
+        const detail = error.detail || error.message || '导入没有成功，再试一次';
+        App.showError(importFormError, detail);
+        App.toast(detail);
+      }
+    } finally {
+      state.importBusy = false;
+      if (importSubmit.isConnected) App.setBusy(importSubmit, false);
+    }
+  });
+
+  // 离开页面时清掉输入框里的 Cookie
+  window.addEventListener('pagehide', () => {
+    if (importCookie) importCookie.value = '';
+  });
 
   cancelCaptureBtn.addEventListener('click', cancelCapture);
   saveCaptureBtn.addEventListener('click', saveCapture);

@@ -13,7 +13,7 @@
 | P0-2 | ✅ 已修 | `settings_store.resolve` 不再把环境变量 Key 回落到用户自定义地址；新增 `key_for_test`；测试连接只允许“用户输入的 / 该用户同地址保存的 / 部署默认地址的”Key；env Key 不再回显末四位；设置页区分 Key 来源；改地址必须重填 Key，避免旧 Key 跟到新域名 | `KeyOwnershipTest`、`SettingsTestEndpointTest`（本地 HTTP 监听端确认不再收到 `Authorization`） |
 | P1-1 | ✅ 已修 | `runner._step_status`：fatal 环境阻断强制 `blocked`，断言 pass 不能覆盖 | `StepStatusTest` |
 | P1-2 | ◐ 部分 | `wait`/`click_when` 上限 30s，并按步骤剩余预算截断；`do_action` 接收 deadline；仍缺取消接口和运行级 deadline | `ActionBudgetTest` |
-| P1-5 | ✅ 已修 | 发布命令加 `--exclude=data`；`.gitignore` 补 `data/`、`*.db`、`*.key`、`*.tar.gz`；安装脚本把 `data/`、`runs/` 设为 700 | `DeploymentArtifactTest` |
+| P1-5 | ✅ 已修 | 发布命令改为显式列发布目录（不再 `tar .`，不会带 `data/`、`runs/`、`.venv`、`pip-*`）；`.gitignore` 补 `data/`、`*.db`、`*.key`、`*.tar.gz`；安装脚本把 `data/`、`runs/` 设为 700 | `DeploymentArtifactTest` |
 | P2-1 | ✅ 已修 | `BatchIn.case_ids` 在模型层限长；查库前先去重、再校验数量 | `BatchLimitTest` |
 | P2-17 | ✅ 已修 | `smoke.sh` 改为断言 `/login` 200、`/` 302、未登录 API 401、Basic Auth 访问 `/login` 200 | 手工核对 TestClient 响应 |
 
@@ -187,7 +187,7 @@ LLM_API_KEY=sk-canary-SECRET-1234
 
 **影响**：数据库与密钥同包时，登录态密文可被直接解密，等于拿到被测系统的账号；`scp` 到服务器、VM 快照、误传仓库都会泄露。README 已明确警告“不要把 data/app.db 提交到公开仓库”，但部署命令与 HEAD 忽略规则没有落实。
 
-**修复**：打包命令加 `--exclude=data`；提交 `.gitignore` 的 `data/` 并补 `*.db`、`*.key`、`*.tar.gz`；服务器端创建空 `data/`，密钥用 `/etc/ai-test.env` 单独注入；如果这份 tar 曾经发给别人，按已泄露处理并轮换 Key、重新登录保存登录态。
+**修复**：打包命令改为显式列出要发布的目录，不再用 `tar .`；`.gitignore` 补 `data/`、`*.db`、`*.key`、`*.tar.gz`；服务器端创建空 `data/`，密钥用 `/etc/ai-test.env` 单独注入；如果这份 tar 曾经发给别人，按已泄露处理并轮换 Key、重新登录保存登录态。
 
 ---
 
@@ -307,7 +307,7 @@ LLM_API_KEY=sk-canary-SECRET-1234
 **已运行**
 
 - `python -m unittest tests.test_api tests.test_scheduler -v`：原有 7 个用例全部通过（2.19s）。
-- 修复后 `python -m unittest tests.test_api tests.test_review_fixes tests.test_scheduler -v`：33 个用例全部通过（2.6s）；新增 `tests/test_review_fixes.py` 覆盖 Origin/Host、Key 归属、测试连接不外发环境 Key、fatal 状态、动作时长上限、批量限长、发布包忽略规则。
+- 修复后 `python -m unittest tests.test_api tests.test_review_fixes tests.test_login_state_import tests.test_scheduler -v`：40 个用例全部通过（约 3.0s）；新增 `tests/test_review_fixes.py` 覆盖 Origin/Host、Key 归属、测试连接不外发环境 Key、fatal 状态、动作时长上限、批量限长、发布包忽略规则；`tests/test_login_state_import.py` 覆盖 Cookie 导入、加密、不回显与前缀校验。
 - 用 TestClient 模拟 Nginx 去端口的 `Host`：带端口的 Origin 返回 403，带端口的 Host 才放行。
 - 用本地监听端 + 哨兵 `LLM_API_KEY` 注册新用户并调用 `/api/settings/test`：监听端收到 `Authorization: Bearer sk-canary-SECRET-1234`。
 - 用 Node 验证 `new URL('/\\evil.com', 'http://app.local/login').href` 为 `http://evil.com/`。

@@ -4068,6 +4068,20 @@ body.is-step-dragging .step-card:not(.is-dragging) {
   color: var(--ink-300);
 }
 
+.login-cookie-input {
+  min-height: 132px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
 .login-panel {
   margin-bottom: 20px;
   padding: 24px;

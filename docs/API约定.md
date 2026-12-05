@@ -299,8 +299,27 @@
 - 传 `url` 时每项额外带 `compatible`、`cookie_match`、`origin_match`、`warning`、`reason`。
 - 匹配规则：Cookie 域名等于 host 或是 host 的父域；localStorage 的 origin 精确匹配。完全无交集 `compatible=false`。
 
+### POST `/api/login-states/import`
+从浏览器复制出来的 `Cookie:` 请求头导入登录态，不需要服务器有桌面/浏览器。
+```json
+{
+  "name": "测试-管理员",
+  "login_url": "https://test.example.com/login",
+  "cookie_header": "session=...; token=...",
+  "is_default": false
+}
+```
+- `login_url` 只用来确定 Cookie 的 host；Cookie 按 host-only、`path=/`、`Secure`（https 时）、`SameSite=Lax` 构造；`__Secure-`/`__Host-` 前缀视为 HttpOnly，其余保持非 HttpOnly，避免站点前端用 JS 读 Cookie 时行为不一致。
+- `cookie_header` 必须是单行 Request Headers 里的 `Cookie:`（可以带 `Cookie:` 前缀）；粘贴 `Set-Cookie` 会 400。
+- 带 `__Secure-` / `__Host-` 前缀的 Cookie 如果 `login_url` 不是 https，400。
+- 单次最多 50 个 Cookie、请求头最多 16KB。
+- 成功返回 profile 摘要；服务端 Fernet 加密后落库，任何接口都不返回 Cookie 值。
+- 同名 400；超过 `LOGIN_STATE_MAX` 400。
+
 ### POST `/api/login-states/captures`
 启动一个 **headed Chromium** 窗口打开登录地址。
+
+> 仅适合有桌面的 Windows/Ubuntu Desktop；无头 Linux 服务器（云服务器常见）无法打开这个窗口，请改用上面的 `/import`。
 ```json
 { "name": "测试-管理员", "login_url": "https://test.example.com/login", "profile_id": null }
 ```

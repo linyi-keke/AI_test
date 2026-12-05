@@ -399,9 +399,13 @@ class BatchLimitTest(unittest.TestCase):
 class DeploymentArtifactTest(unittest.TestCase):
     """P1-5：发布包与 git 忽略规则不能带出 data/。"""
 
-    def test_deploy_tar_excludes_data(self):
+    def test_deploy_tar_uses_explicit_paths(self):
         readme = (BASE_DIR / "deploy" / "README.md").read_text(encoding="utf-8")
-        self.assertIn("--exclude=data", readme)
+        # 只打包显式列出的目录，data/、runs/、.venv、pip-* 不会进包
+        self.assertIn(
+            "run.py app deploy docs prototype static testcases tests", readme
+        )
+        self.assertNotIn("--exclude=.venv --exclude=runs --exclude=data", readme)
 
     def test_gitignore_covers_secrets(self):
         content = (BASE_DIR / ".gitignore").read_text(encoding="utf-8")

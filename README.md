@@ -164,6 +164,16 @@ $env:BROWSER_EXECUTABLE = "C:\Program Files\Google\Chrome\Application\chrome.exe
 5. 保存的是 Cookie + localStorage，加密后写入 `login_states` 表，最多 10 套；
 6. 用例编辑页打开「使用登录态」，选择对应账号/环境。
 
+部署在**无桌面的 Linux 服务器/云服务器**时，服务器弹不出浏览器，改用「导入 Cookie」：
+
+1. 在你自己的电脑浏览器里登录目标站点；
+2. F12 → Network → 任意请求 → Request Headers → `Cookie`，复制整行；
+3. 回「登录态管理」点「导入 Cookie」，填名称、登录地址，粘贴 Cookie 行；
+4. 服务端按登录地址的域名构造登录态，加密落库，页面不回显 Cookie；
+5. 用例里照常选择这套登录态。
+
+> 带 `__Secure-` / `__Host-` 前缀的 Cookie 必须用 `https://` 地址；导入接口只接受单行 Cookie 请求头，粘贴 `Set-Cookie` 会报错。
+
 URL 作用域：
 - Cookie 按域名匹配（`app.test.com` 能用 `.test.com` 的 Cookie）；
 - localStorage 按 `scheme://host:port` 精确匹配；
@@ -171,10 +181,11 @@ URL 作用域：
 - 运行前还会再校验一次，不匹配直接阻断。
 
 > 捕获必须运行在有桌面的 Windows 会话里；作为 Windows 服务/无桌面运行，或部署到远程 Linux 时，
-> 用户看不到服务器弹出的窗口，这条路径不可用（后续可做 storage_state 导入）。
+> 用户看不到服务器弹出的窗口，这条路径不可用，请用上面的「导入 Cookie」。
 >
 > 加密密钥优先读 `LOGIN_STATE_KEY`；没有时自动生成 `data/login_state.key`。
 > 密钥丢失后旧登录态无法解密，需要重新登录保存。接口和日志都不会回显 Cookie 值。
+> 导入的 Cookie 等同于登录凭证：页面通过 HTTPS 提交，服务端 Fernet 加密落库；公网部署必须上 HTTPS。
 
 ## 写用例的建议
 
@@ -355,7 +366,7 @@ DELETE /api/login-states/{id}
 接口层（不需要浏览器）：
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest tests.test_api tests.test_review_fixes tests.test_scheduler -v
+.\.venv\Scripts\python.exe -m unittest tests.test_api tests.test_review_fixes tests.test_login_state_import tests.test_scheduler -v
 ```
 
 端到端（会真的开浏览器，用一个本地假模型网关，不消耗真实 Key）：
